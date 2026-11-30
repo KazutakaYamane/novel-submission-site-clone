@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Episode\CharacterCount;
 use App\Domain\Episode\EmptyEpisodeBodyException;
 use App\Domain\Episode\Episode;
 use App\Domain\Episode\EpisodeStatus;
@@ -11,9 +12,11 @@ beforeEach(function () {
         workId: 'work-1',
         title: '第一話',
         body: $body,
+        characterCount: CharacterCount::of($body),
         position: 1,
         status: $status,
         publishedAt: $publishedAt,
+        updatedAt: new DateTimeImmutable('2026-10-21 21:48:00'),
     );
 });
 
@@ -97,5 +100,12 @@ describe('withChanges', function () {
             ->and($changed->body)->toBe('本文')
             ->and($changed->id)->toBe('episode-1')
             ->and($episode->title)->toBe('第一話');
+    });
+
+    it('本文を渡すと、文字数を新しい本文から数え直す', function () {
+        $episode = ($this->episode)(EpisodeStatus::Draft);
+
+        expect($episode->withChanges(['body' => '｜山《やま》の　話'])->characterCount)->toBe(3)
+            ->and($episode->withChanges(['title' => '新しいタイトル'])->characterCount)->toBe(2);
     });
 });

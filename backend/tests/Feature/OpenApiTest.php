@@ -174,3 +174,25 @@ it('自分の作品の一覧の応答に、話の数と更新日時の型を含�
         ->and($schema['properties']['updated_at']['type'])->toBe('string')
         ->and($schema['required'])->toContain('published_episode_count', 'draft_episode_count', 'updated_at');
 });
+
+it('自分の作品の応答に、話の数・文字数の合計・更新日時の型を含む', function () {
+    $schema = $this->document['paths']['/my/works/{work}']['get']['responses']['200']['content']['application/json']['schema']['properties']['data'];
+    $schema = isset($schema['$ref'])
+        ? $this->document['components']['schemas'][str_replace('#/components/schemas/', '', $schema['$ref'])]
+        : $schema;
+    $added = ['published_episode_count', 'draft_episode_count', 'published_character_count', 'total_character_count'];
+
+    foreach ($added as $key) {
+        expect($schema['properties'][$key]['type'])->toBe('integer');
+    }
+    expect($schema['properties']['updated_at']['type'])->toBe('string')
+        ->and($schema['required'])->toContain(...[...$added, 'updated_at']);
+});
+
+it('自分の話の一覧と取得の応答に、文字数と更新日時の型を含む', function (string $schemaName) {
+    $schema = $this->document['components']['schemas'][$schemaName];
+
+    expect($schema['properties']['character_count']['type'])->toBe('integer')
+        ->and($schema['properties']['updated_at']['type'])->toBe('string')
+        ->and($schema['required'])->toContain('character_count', 'updated_at');
+})->with(['EpisodeSummaryResource', 'EpisodeResource']);

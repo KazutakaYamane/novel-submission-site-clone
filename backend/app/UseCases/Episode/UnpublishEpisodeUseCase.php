@@ -38,8 +38,7 @@ final readonly class UnpublishEpisodeUseCase
             $work = $this->works->findByIdForUpdate($workId) ?? throw new WorkNotFoundException;
             $episode = $this->episodes->findInWorkForUpdate($workId, $episodeId) ?? throw new EpisodeNotFoundException;
 
-            $unpublished = $episode->unpublish();
-            $this->episodes->savePublication($unpublished);
+            $unpublished = $this->episodes->savePublication($episode->unpublish());
             // 作品の published_at は戻さない。作品を非公開に戻す操作は作らない
             $this->works->savePublication($work->withLastEpisodePublishedAt($this->episodes->latestPublishedAt($workId)));
 

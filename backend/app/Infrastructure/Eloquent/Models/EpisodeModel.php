@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['work_id', 'title', 'body', 'position', 'status'])]
+#[Fillable(['work_id', 'title', 'body', 'character_count', 'position', 'status'])]
 #[UseFactory(EpisodeFactory::class)]
 #[Table('episodes')]
 class EpisodeModel extends Model
@@ -40,6 +40,7 @@ class EpisodeModel extends Model
     protected function casts(): array
     {
         return [
+            'character_count' => 'integer',
             'position' => 'integer',
             'published_at' => 'datetime',
         ];

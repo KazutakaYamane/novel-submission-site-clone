@@ -3,6 +3,7 @@
 use App\Infrastructure\Eloquent\Models\EpisodeModel;
 use App\Infrastructure\Eloquent\Models\UserModel;
 use App\Infrastructure\Eloquent\Models\WorkModel;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Str;
 
@@ -131,22 +132,24 @@ describe('作成', function () {
 
 describe('一覧', function () {
     it('本文を含めず、position の順に返す', function () {
-        $second = EpisodeModel::factory()->state(['work_id' => $this->work->id])->create(['position' => 2, 'title' => '第二話']);
-        $first = EpisodeModel::factory()->state(['work_id' => $this->work->id])->create(['position' => 1, 'title' => '第一話']);
+        $this->travelTo(Carbon::parse('2026-10-21 21:48:00'));
+        $second = EpisodeModel::factory()->state(['work_id' => $this->work->id])->create(['position' => 2, 'title' => '第二話', 'body' => '二話の本文']);
+        $first = EpisodeModel::factory()->state(['work_id' => $this->work->id])->create(['position' => 1, 'title' => '第一話', 'body' => '本文']);
         EpisodeModel::factory()->create();
 
         $this->withToken($this->token)
             ->getJson("/api/my/works/{$this->work->id}/episodes")
             ->assertOk()
             ->assertExactJson(['data' => [
-                ['id' => $first->id, 'title' => '第一話', 'position' => 1, 'status' => 'draft', 'published_at' => null],
-                ['id' => $second->id, 'title' => '第二話', 'position' => 2, 'status' => 'draft', 'published_at' => null],
+                ['id' => $first->id, 'title' => '第一話', 'character_count' => 2, 'position' => 1, 'status' => 'draft', 'published_at' => null, 'updated_at' => '2026-10-21T21:48:00+00:00'],
+                ['id' => $second->id, 'title' => '第二話', 'character_count' => 5, 'position' => 2, 'status' => 'draft', 'published_at' => null, 'updated_at' => '2026-10-21T21:48:00+00:00'],
             ]]);
     });
 });
 
 describe('取得', function () {
     it('本文を含めて返す', function () {
+        $this->travelTo(Carbon::parse('2026-10-21 21:48:00'));
         $episode = EpisodeModel::factory()->state(['work_id' => $this->work->id])->create(['title' => '第一話', 'body' => "一行目\n二行目"]);
 
         $this->withToken($this->token)
@@ -156,9 +159,11 @@ describe('取得', function () {
                 'id' => $episode->id,
                 'title' => '第一話',
                 'body' => "一行目\n二行目",
+                'character_count' => 6,
                 'position' => 1,
                 'status' => 'draft',
                 'published_at' => null,
+                'updated_at' => '2026-10-21T21:48:00+00:00',
                 'public_path' => null,
             ]]);
     });

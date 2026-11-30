@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * 作者の作品の一覧の 1 件。WorkResource の項目に、一覧を読むときに集計した話の数と更新日時を足す
+ * 作者が管理する作品。WorkResource の項目に、作品の話から集計した話の数・文字数・更新日時を足す
  *
  * @property MyWorkSummary $resource
  */
@@ -23,6 +23,10 @@ class MyWorkSummaryResource extends JsonResource
             ...(new WorkResource($this->resource->work))->toArray($request),
             'published_episode_count' => $this->resource->publishedEpisodeCount,
             'draft_episode_count' => $this->resource->draftEpisodeCount,
+            // 公開した話の文字数の合計
+            'published_character_count' => $this->resource->publishedCharacterCount,
+            // 下書きを含む全話の文字数の合計
+            'total_character_count' => $this->resource->totalCharacterCount,
             // 作品の更新日時と、その作品の話の更新日時のうち最も新しいもの
             'updated_at' => $this->resource->updatedAt->format(DateTimeInterface::ATOM),
         ];

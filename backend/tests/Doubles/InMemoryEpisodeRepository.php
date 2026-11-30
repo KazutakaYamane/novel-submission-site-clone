@@ -2,12 +2,14 @@
 
 namespace Tests\Doubles;
 
+use App\Domain\Episode\CharacterCount;
 use App\Domain\Episode\Episode;
 use App\Domain\Episode\EpisodeRepositoryInterface;
 use App\Domain\Episode\EpisodeStatus;
 use App\Domain\Episode\EpisodeSummary;
 use App\Domain\Work\WorkRepositoryInterface;
 use DateTimeImmutable;
+use Illuminate\Support\Carbon;
 
 final class InMemoryEpisodeRepository implements EpisodeRepositoryInterface, RollbackableDouble
 {
@@ -34,9 +36,11 @@ final class InMemoryEpisodeRepository implements EpisodeRepositoryInterface, Rol
             workId: $workId,
             title: $title,
             body: $body,
+            characterCount: CharacterCount::of($body),
             position: ($positions === [] ? 0 : max($positions)) + 1,
             status: EpisodeStatus::Draft,
             publishedAt: null,
+            updatedAt: self::now(),
         );
 
         return $this->rows[$episode->id] = $episode;
@@ -107,39 +111,35 @@ final class InMemoryEpisodeRepository implements EpisodeRepositoryInterface, Rol
 
     public function update(Episode $episode, array $changes): Episode
     {
+        $now = self::now();
         // 本物の UPDATE と同じく、行が無ければ何も書かない
         $stored = $this->rows[$episode->id] ?? null;
         if ($stored === null) {
-            return $episode->withChanges($changes);
+            return $episode->withChanges($changes)->withUpdatedAt($now);
         }
 
-        return $this->rows[$episode->id] = new Episode(
-            id: $stored->id,
-            workId: $stored->workId,
-            title: $changes['title'] ?? $stored->title,
-            body: $changes['body'] ?? $stored->body,
-            position: $stored->position,
-            status: $stored->status,
-            publishedAt: $stored->publishedAt,
-        );
+        return $this->rows[$episode->id] = $stored->withChanges($changes)->withUpdatedAt($now);
     }
 
-    public function savePublication(Episode $episode): void
+    public function savePublication(Episode $episode): Episode
     {
+        $now = self::now();
         $stored = $this->rows[$episode->id] ?? null;
-        if ($stored === null) {
-            return;
+        if ($stored !== null) {
+            $this->rows[$episode->id] = new Episode(
+                id: $stored->id,
+                workId: $stored->workId,
+                title: $stored->title,
+                body: $stored->body,
+                characterCount: $stored->characterCount,
+                position: $stored->position,
+                status: $episode->status,
+                publishedAt: $episode->publishedAt,
+                updatedAt: $now,
+            );
         }
 
-        $this->rows[$episode->id] = new Episode(
-            id: $stored->id,
-            workId: $stored->workId,
-            title: $stored->title,
-            body: $stored->body,
-            position: $stored->position,
-            status: $episode->status,
-            publishedAt: $episode->publishedAt,
-        );
+        return $episode->withUpdatedAt($now);
     }
 
     public function latestPublishedAt(string $workId): ?DateTimeImmutable
@@ -173,9 +173,17 @@ final class InMemoryEpisodeRepository implements EpisodeRepositoryInterface, Rol
         return new EpisodeSummary(
             id: $episode->id,
             title: $episode->title,
+            characterCount: $episode->characterCount,
             position: $episode->position,
             status: $episode->status,
             publishedAt: $episode->publishedAt,
+            updatedAt: $episode->updatedAt,
         );
+    }
+
+    // 本物と同じく、travelTo・setTestNow で止めた時刻を秒単位で持つ
+    private static function now(): DateTimeImmutable
+    {
+        return Carbon::now()->startOfSecond()->toDateTimeImmutable();
     }
 }

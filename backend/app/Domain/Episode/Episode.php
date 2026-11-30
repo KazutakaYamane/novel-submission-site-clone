@@ -14,9 +14,11 @@ final readonly class Episode
         public string $workId,
         public string $title,
         public string $body,
+        public int $characterCount,
         public int $position,
         public EpisodeStatus $status,
         public ?DateTimeImmutable $publishedAt,
+        public DateTimeImmutable $updatedAt,
     ) {}
 
     /**
@@ -64,7 +66,16 @@ final readonly class Episode
      */
     public function withChanges(array $changes): self
     {
+        if (array_key_exists('body', $changes)) {
+            $changes['characterCount'] = CharacterCount::of($changes['body']);
+        }
+
         return clone ($this, $changes);
+    }
+
+    public function withUpdatedAt(DateTimeImmutable $at): self
+    {
+        return clone ($this, ['updatedAt' => $at]);
     }
 
     private static function isBlank(string $body): bool

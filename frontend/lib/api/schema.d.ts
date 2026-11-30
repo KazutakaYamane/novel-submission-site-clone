@@ -226,9 +226,12 @@ export interface components {
             id: string;
             title: string;
             body: string;
+            /** @description 空白・改行を除き、ルビは親文字だけ、傍点は中の文字だけを数えた本文の文字数 */
+            character_count: number;
             position: number;
             status: components["schemas"]["EpisodeStatus"];
             published_at: string | null;
+            updated_at: string;
             /** @description Laravel はフロントのオリジンを知らないので、URL ではなく Next.js 上のパスを返す */
             public_path: string | null;
         };
@@ -241,9 +244,12 @@ export interface components {
         EpisodeSummaryResource: {
             id: string;
             title: string;
+            /** @description 空白・改行を除き、ルビは親文字だけ、傍点は中の文字だけを数えた本文の文字数 */
+            character_count: number;
             position: number;
             status: components["schemas"]["EpisodeStatus"];
             published_at: string | null;
+            updated_at: string;
         };
         /**
          * Genre
@@ -265,6 +271,10 @@ export interface components {
             created_at: string;
             published_episode_count: number;
             draft_episode_count: number;
+            /** @description 公開した話の文字数の合計 */
+            published_character_count: number;
+            /** @description 下書きを含む全話の文字数の合計 */
+            total_character_count: number;
             /** @description 作品の更新日時と、その作品の話の更新日時のうち最も新しいもの */
             updated_at: string;
         };
@@ -876,14 +886,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description `WorkResource` */
+            /** @description `MyWorkSummaryResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["WorkResource"];
+                        data: components["schemas"]["MyWorkSummaryResource"];
                     };
                 };
             };

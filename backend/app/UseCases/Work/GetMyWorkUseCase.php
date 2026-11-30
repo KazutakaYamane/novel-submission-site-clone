@@ -2,26 +2,26 @@
 
 namespace App\UseCases\Work;
 
-use App\Domain\Work\Work;
+use App\Domain\Work\MyWorkSummary;
+use App\Domain\Work\MyWorkSummaryRepositoryInterface;
 use App\Domain\Work\WorkAccessDeniedException;
 use App\Domain\Work\WorkNotFoundException;
-use App\Domain\Work\WorkRepositoryInterface;
 
 final readonly class GetMyWorkUseCase
 {
     public function __construct(
-        private WorkRepositoryInterface $works,
+        private MyWorkSummaryRepositoryInterface $summaries,
     ) {}
 
     /**
      * @throws WorkNotFoundException
      * @throws WorkAccessDeniedException
      */
-    public function __invoke(string $userId, string $workId): Work
+    public function __invoke(string $userId, string $workId): MyWorkSummary
     {
-        $work = $this->works->findById($workId) ?? throw new WorkNotFoundException;
-        $work->assertEditableBy($userId);
+        $summary = $this->summaries->findSummary($workId) ?? throw new WorkNotFoundException;
+        $summary->work->assertEditableBy($userId);
 
-        return $work;
+        return $summary;
     }
 }

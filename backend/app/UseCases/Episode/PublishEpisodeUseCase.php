@@ -44,8 +44,7 @@ final readonly class PublishEpisodeUseCase
             $episode = $this->episodes->findInWorkForUpdate($workId, $episodeId) ?? throw new EpisodeNotFoundException;
 
             $now = $this->clock->now();
-            $published = $episode->publish($now);
-            $this->episodes->savePublication($published);
+            $published = $this->episodes->savePublication($episode->publish($now));
             $this->works->savePublication($work->recordEpisodePublished($now));
 
             return $published;

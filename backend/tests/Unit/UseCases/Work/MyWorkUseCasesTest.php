@@ -20,6 +20,27 @@ beforeEach(function () {
 
     $this->pageCache = new InMemoryPublicPageCache;
 
+    $this->summaries = new class implements MyWorkSummaryRepositoryInterface
+    {
+        /** @var array<string, MyWorkSummary> 作品 id => 作品と集計した値 */
+        public array $rows = [];
+
+        public function listSummariesByUser(string $userId): array
+        {
+            $summaries = array_values(array_filter($this->rows, fn (MyWorkSummary $summary) => $summary->work->userId === $userId));
+            // 本物は同じ日時なら UUIDv7 の id の降順。ここでは連番の id で代える
+            usort($summaries, fn (MyWorkSummary $a, MyWorkSummary $b) => [$b->updatedAt, $b->work->id] <=> [$a->updatedAt, $a->work->id]);
+
+            return $summaries;
+        }
+
+        public function findSummary(string $workId): ?MyWorkSummary
+        {
+            return $this->rows[$workId] ?? null;
+        }
+    };
+    $this->addSummary = fn (Work $work, string $updatedAt = '2026-10-03') => $this->summaries->rows[$work->id] = new MyWorkSummary($work, 2, 1, 5, 8, new DateTimeImmutable($updatedAt));
+
     $this->addWork = function (string $id, string $userId, ?DateTimeImmutable $publishedAt = null, string $createdAt = 'now'): Work {
         return $this->works->rows[$id] = new Work(
             id: $id,
@@ -76,63 +97,44 @@ describe('CreateWorkUseCase', function () {
 });
 
 describe('ListMyWorksUseCase', function () {
-    beforeEach(function () {
-        $this->summaries = new class implements MyWorkSummaryRepositoryInterface
-        {
-            /** @var array<string, MyWorkSummary> 作品 id => 一覧の 1 件 */
-            public array $rows = [];
-
-            public function listSummariesByUser(string $userId): array
-            {
-                $summaries = array_values(array_filter($this->rows, fn (MyWorkSummary $summary) => $summary->work->userId === $userId));
-                // 本物は同じ日時なら UUIDv7 の id の降順。ここでは連番の id で代える
-                usort($summaries, fn (MyWorkSummary $a, MyWorkSummary $b) => [$b->updatedAt, $b->work->id] <=> [$a->updatedAt, $a->work->id]);
-
-                return $summaries;
-            }
-        };
-    });
-
     it('自分の作品だけを、話の数と更新日時をつけて更新日時の新しい順に返す', function () {
-        $summaries = $this->summaries;
-        $summary = fn (Work $work, string $updatedAt) => $summaries->rows[$work->id] = new MyWorkSummary($work, 2, 1, new DateTimeImmutable($updatedAt));
-        $old = $summary(($this->addWork)('work-old', 'user-1', createdAt: '2026-10-02'), '2026-10-03');
-        $new = $summary(($this->addWork)('work-new', 'user-1', createdAt: '2026-10-01'), '2026-10-04');
-        $summary(($this->addWork)('work-other', 'user-2'), '2026-10-05');
+        $old = ($this->addSummary)(($this->addWork)('work-old', 'user-1', createdAt: '2026-10-02'), '2026-10-03');
+        $new = ($this->addSummary)(($this->addWork)('work-new', 'user-1', createdAt: '2026-10-01'), '2026-10-04');
+        ($this->addSummary)(($this->addWork)('work-other', 'user-2'), '2026-10-05');
 
-        expect((new ListMyWorksUseCase($summaries))('user-1'))->toBe([$new, $old]);
+        expect((new ListMyWorksUseCase($this->summaries))('user-1'))->toBe([$new, $old]);
     });
 });
 
 describe('GetMyWorkUseCase', function () {
-    it('自分の作品なら返す', function () {
-        $work = ($this->addWork)('work-1', 'user-1');
+    it('自分の作品なら、話から集計した値をつけて返す', function () {
+        $summary = ($this->addSummary)(($this->addWork)('work-1', 'user-1'));
 
-        expect((new GetMyWorkUseCase($this->works))('user-1', 'work-1'))->toBe($work);
+        expect((new GetMyWorkUseCase($this->summaries))('user-1', 'work-1'))->toBe($summary);
     });
 
     it('自分の作品なら未公開でも返す', function () {
-        $work = ($this->addWork)('work-1', 'user-1', publishedAt: null);
+        $summary = ($this->addSummary)(($this->addWork)('work-1', 'user-1', publishedAt: null));
 
-        expect((new GetMyWorkUseCase($this->works))('user-1', 'work-1'))->toBe($work);
+        expect((new GetMyWorkUseCase($this->summaries))('user-1', 'work-1'))->toBe($summary);
     });
 
     it('他人の公開済みの作品なら WorkAccessDeniedException を投げる', function () {
-        ($this->addWork)('work-1', 'user-2', publishedAt: new DateTimeImmutable('2026-10-01'));
+        ($this->addSummary)(($this->addWork)('work-1', 'user-2', publishedAt: new DateTimeImmutable('2026-10-01')));
 
-        expect(fn () => (new GetMyWorkUseCase($this->works))('user-1', 'work-1'))
+        expect(fn () => (new GetMyWorkUseCase($this->summaries))('user-1', 'work-1'))
             ->toThrow(WorkAccessDeniedException::class);
     });
 
     it('他人の未公開の作品なら、存在を隠して WorkNotFoundException を投げる', function () {
-        ($this->addWork)('work-1', 'user-2', publishedAt: null);
+        ($this->addSummary)(($this->addWork)('work-1', 'user-2', publishedAt: null));
 
-        expect(fn () => (new GetMyWorkUseCase($this->works))('user-1', 'work-1'))
+        expect(fn () => (new GetMyWorkUseCase($this->summaries))('user-1', 'work-1'))
             ->toThrow(WorkNotFoundException::class);
     });
 
     it('存在しない作品なら WorkNotFoundException を投げる', function () {
-        expect(fn () => (new GetMyWorkUseCase($this->works))('user-1', 'work-1'))
+        expect(fn () => (new GetMyWorkUseCase($this->summaries))('user-1', 'work-1'))
             ->toThrow(WorkNotFoundException::class);
     });
 });

@@ -60,17 +60,19 @@ interface EpisodeRepositoryInterface
     public function findPublishedNeighbors(string $workId, int $position): array;
 
     /**
-     * 渡した項目だけを書き換える
+     * 渡した項目だけを書き換える。本文を渡すと文字数も書き換える
      *
      * @param  EpisodeChanges  $changes
-     * @return Episode 書き換えた後の話
+     * @return Episode 書き換えた後の話。updatedAt は書き込んだ日時
      */
     public function update(Episode $episode, array $changes): Episode;
 
     /**
      * 話の状態と公開日時だけを書き込む
+     *
+     * @return Episode 書き込んだ後の話。updatedAt は書き込んだ日時
      */
-    public function savePublication(Episode $episode): void;
+    public function savePublication(Episode $episode): Episode;
 
     /**
      * @return DateTimeImmutable|null 作品の公開済みの話の公開日時の最大値。公開済みの話が無ければ null
