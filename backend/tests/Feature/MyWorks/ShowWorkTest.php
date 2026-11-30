@@ -1,5 +1,6 @@
 <?php
 
+use App\Infrastructure\Eloquent\Models\EpisodeModel;
 use App\Infrastructure\Eloquent\Models\UserModel;
 use App\Infrastructure\Eloquent\Models\WorkModel;
 use Illuminate\Support\Str;
@@ -8,7 +9,7 @@ beforeEach(function () {
     $this->user = UserModel::factory()->create();
 });
 
-it('自分の作品を返す', function () {
+it('自分の作品を、話から集計した値をつけて返す', function () {
     $work = WorkModel::factory()->state(['user_id' => $this->user->id])->create([
         'title' => '図書委員の異世界日誌',
         'catchphrase' => '貸出期限は守ってください',
@@ -18,7 +19,10 @@ it('自分の作品を返す', function () {
         'published_at' => '2026-10-01 12:00:00',
         'last_episode_published_at' => '2026-10-02 12:00:00',
         'created_at' => '2026-09-30 12:00:00',
+        'updated_at' => '2026-09-30 12:00:00',
     ]);
+    EpisodeModel::factory()->state(['work_id' => $work->id])->create(['body' => '公開した話', 'status' => 'published', 'published_at' => '2026-10-02 12:00:00', 'updated_at' => '2026-10-02 12:00:00']);
+    EpisodeModel::factory()->state(['work_id' => $work->id])->create(['body' => '下書き', 'updated_at' => '2026-10-03 12:00:00']);
 
     $this->withToken($this->user->createToken('web')->plainTextToken)
         ->getJson("/api/my/works/{$work->id}")
@@ -35,6 +39,11 @@ it('自分の作品を返す', function () {
             'published_at' => '2026-10-01T12:00:00+00:00',
             'last_episode_published_at' => '2026-10-02T12:00:00+00:00',
             'created_at' => '2026-09-30T12:00:00+00:00',
+            'published_episode_count' => 1,
+            'draft_episode_count' => 1,
+            'published_character_count' => 5,
+            'total_character_count' => 8,
+            'updated_at' => '2026-10-03T12:00:00+00:00',
         ]]);
 });
 

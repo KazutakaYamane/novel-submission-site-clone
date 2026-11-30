@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Domain\Episode\CharacterCount;
 use App\Infrastructure\Eloquent\Models\EpisodeModel;
 use App\Infrastructure\Eloquent\Models\WorkModel;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -21,6 +22,8 @@ class EpisodeFactory extends Factory
             'work_id' => WorkModel::factory(),
             'title' => fake()->realText(20),
             'body' => fake()->realText(500),
+            // state で本文を変えても、その本文から数える
+            'character_count' => fn (array $attributes) => CharacterCount::of($attributes['body']),
             'status' => 'draft',
         ];
     }

@@ -44,9 +44,11 @@ beforeEach(function () {
             workId: $workId,
             title: "第{$position}話",
             body: '本文',
+            characterCount: 2,
             position: $position,
             status: $published ? EpisodeStatus::Published : EpisodeStatus::Draft,
             publishedAt: $published ? new DateTimeImmutable('2026-10-01 09:00:00') : null,
+            updatedAt: new DateTimeImmutable('2026-10-01 09:00:00'),
         );
     };
 

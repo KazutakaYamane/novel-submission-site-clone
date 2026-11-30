@@ -12,8 +12,10 @@ final readonly class EpisodeSummary
     public function __construct(
         public string $id,
         public string $title,
+        public int $characterCount,
         public int $position,
         public EpisodeStatus $status,
         public ?DateTimeImmutable $publishedAt,
+        public DateTimeImmutable $updatedAt,
     ) {}
 }

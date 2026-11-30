@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Episode\CharacterCount;
 use App\Domain\Episode\EmptyEpisodeBodyException;
 use App\Domain\Episode\Episode;
 use App\Domain\Episode\EpisodeNotFoundException;
@@ -17,6 +18,7 @@ use App\UseCases\Episode\ListMyEpisodesUseCase;
 use App\UseCases\Episode\PublishEpisodeUseCase;
 use App\UseCases\Episode\UnpublishEpisodeUseCase;
 use App\UseCases\Episode\UpdateMyEpisodeUseCase;
+use Illuminate\Support\Carbon;
 use Tests\Doubles\FixedClock;
 use Tests\Doubles\InMemoryEpisodeRepository;
 use Tests\Doubles\InMemoryPublicPageCache;
@@ -57,9 +59,11 @@ beforeEach(function () {
             workId: $workId,
             title: "第{$position}話",
             body: $body,
+            characterCount: CharacterCount::of($body),
             position: $position,
             status: $publishedAt === null ? EpisodeStatus::Draft : EpisodeStatus::Published,
             publishedAt: $publishedAt,
+            updatedAt: new DateTimeImmutable('2026-10-01 09:00:00'),
         );
     };
 });
@@ -68,6 +72,10 @@ dataset('他人の作品', [
     '公開済みなら WorkAccessDeniedException' => [new DateTimeImmutable('2026-10-01'), WorkAccessDeniedException::class],
     '未公開なら、存在を隠して WorkNotFoundException' => [null, WorkNotFoundException::class],
 ]);
+
+afterEach(function () {
+    Carbon::setTestNow();
+});
 
 describe('CreateEpisodeDraftUseCase', function () {
     it('作品の最後の話の次に下書きとして保存する', function () {
@@ -165,6 +173,19 @@ describe('UpdateMyEpisodeUseCase', function () {
             ->and($updated->title)->toBe('新しいタイトル')
             ->and($updated->body)->toBe('元の本文')
             ->and($useCase('user-1', 'work-1', 'episode-a', ['body' => ''])->body)->toBe('');
+    });
+
+    it('保存した時刻を秒単位で更新日時にし、本文から文字数を数え直す', function () {
+        Carbon::setTestNow('2026-10-23 09:15:30.750');
+        ($this->addWork)('work-1', 'user-1');
+        ($this->addEpisode)('episode-a', 'work-1', 1);
+        $useCase = new UpdateMyEpisodeUseCase($this->works, $this->episodes, $this->transaction, $this->pageCache);
+
+        $updated = $useCase('user-1', 'work-1', 'episode-a', ['body' => '｜山《やま》の話']);
+
+        expect($updated->updatedAt->format('Y-m-d H:i:s.u'))->toBe('2026-10-23 09:15:30.000000')
+            ->and($updated->characterCount)->toBe(3)
+            ->and($this->episodes->rows['episode-a'])->toBe($updated);
     });
 
     it('他人の作品なら例外を投げ、変えない', function (?DateTimeImmutable $publishedAt, string $exception) {

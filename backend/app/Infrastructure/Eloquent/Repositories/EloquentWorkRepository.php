@@ -71,15 +71,7 @@ final class EloquentWorkRepository implements MyWorkSummaryRepositoryInterface, 
 
     public function listSummariesByUser(string $userId): array
     {
-        // works.updated_at は作品の行を書き換えたときだけ変わり、話の保存では変わらない。
-        // 話の保存のたびに作品の行を書き換えず、話の数と更新日時は読むときに episodes から集計する
-        return WorkModel::with('tags')
-            ->withCount([
-                'episodes as published_episode_count' => fn (Builder $query) => $query->where('status', EpisodeStatus::Published->value),
-                'episodes as draft_episode_count' => fn (Builder $query) => $query->where('status', EpisodeStatus::Draft->value),
-            ])
-            ->withMax('episodes', 'updated_at')
-            ->withCasts(['episodes_max_updated_at' => 'datetime'])
+        return self::summaryQuery()
             ->where('user_id', $userId)
             ->orderByRaw('GREATEST(updated_at, COALESCE(episodes_max_updated_at, updated_at)) DESC')
             // updated_at は秒単位なので、同じ秒の作品は UUIDv7 の id で作った順に並べる
@@ -88,6 +80,13 @@ final class EloquentWorkRepository implements MyWorkSummaryRepositoryInterface, 
             ->map(fn (WorkModel $model) => self::toSummary($model))
             ->values()
             ->all();
+    }
+
+    public function findSummary(string $workId): ?MyWorkSummary
+    {
+        $model = self::summaryQuery()->find($workId);
+
+        return $model === null ? null : self::toSummary($model);
     }
 
     public function listByLastEpisodePublishedAt(int $limit): array
@@ -213,7 +212,27 @@ final class EloquentWorkRepository implements MyWorkSummaryRepositoryInterface, 
     }
 
     /**
-     * listSummariesByUser の withCount・withMax で集計した列を読む
+     * @return Builder<WorkModel>
+     */
+    private static function summaryQuery(): Builder
+    {
+        $published = fn (Builder $query) => $query->where('status', EpisodeStatus::Published->value);
+
+        // works.updated_at は作品の行を書き換えたときだけ変わり、話の保存では変わらない。
+        // 話の保存のたびに作品の行を書き換えず、話の数・文字数・更新日時は読むときに episodes から集計する
+        return WorkModel::with('tags')
+            ->withCount([
+                'episodes as published_episode_count' => $published,
+                'episodes as draft_episode_count' => fn (Builder $query) => $query->where('status', EpisodeStatus::Draft->value),
+            ])
+            ->withSum(['episodes as published_character_count' => $published], 'character_count')
+            ->withSum('episodes as total_character_count', 'character_count')
+            ->withMax('episodes', 'updated_at')
+            ->withCasts(['episodes_max_updated_at' => 'datetime']);
+    }
+
+    /**
+     * summaryQuery で集計した列を読む
      */
     private static function toSummary(WorkModel $model): MyWorkSummary
     {
@@ -221,6 +240,9 @@ final class EloquentWorkRepository implements MyWorkSummaryRepositoryInterface, 
             work: self::toEntity($model),
             publishedEpisodeCount: (int) $model->getAttribute('published_episode_count'),
             draftEpisodeCount: (int) $model->getAttribute('draft_episode_count'),
+            // 話が無い作品の SUM は NULL になり、(int) で 0 にする
+            publishedCharacterCount: (int) $model->getAttribute('published_character_count'),
+            totalCharacterCount: (int) $model->getAttribute('total_character_count'),
             updatedAt: max($model->updated_at, $model->getAttribute('episodes_max_updated_at') ?? $model->updated_at)->toDateTimeImmutable(),
         );
     }

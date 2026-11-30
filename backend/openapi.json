@@ -754,14 +754,14 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "`WorkResource`",
+                        "description": "`MyWorkSummaryResource`",
                         "content": {
                             "application/json": {
                                 "schema": {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/WorkResource"
+                                            "$ref": "#/components/schemas/MyWorkSummaryResource"
                                         }
                                     },
                                     "required": [
@@ -1041,6 +1041,10 @@
                     "body": {
                         "type": "string"
                     },
+                    "character_count": {
+                        "type": "integer",
+                        "description": "\u7a7a\u767d\u30fb\u6539\u884c\u3092\u9664\u304d\u3001\u30eb\u30d3\u306f\u89aa\u6587\u5b57\u3060\u3051\u3001\u508d\u70b9\u306f\u4e2d\u306e\u6587\u5b57\u3060\u3051\u3092\u6570\u3048\u305f\u672c\u6587\u306e\u6587\u5b57\u6570"
+                    },
                     "position": {
                         "type": "integer"
                     },
@@ -1052,6 +1056,9 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "updated_at": {
+                        "type": "string"
                     },
                     "public_path": {
                         "type": [
@@ -1065,9 +1072,11 @@
                     "id",
                     "title",
                     "body",
+                    "character_count",
                     "position",
                     "status",
                     "published_at",
+                    "updated_at",
                     "public_path"
                 ],
                 "title": "EpisodeResource"
@@ -1089,6 +1098,10 @@
                     "title": {
                         "type": "string"
                     },
+                    "character_count": {
+                        "type": "integer",
+                        "description": "\u7a7a\u767d\u30fb\u6539\u884c\u3092\u9664\u304d\u3001\u30eb\u30d3\u306f\u89aa\u6587\u5b57\u3060\u3051\u3001\u508d\u70b9\u306f\u4e2d\u306e\u6587\u5b57\u3060\u3051\u3092\u6570\u3048\u305f\u672c\u6587\u306e\u6587\u5b57\u6570"
+                    },
                     "position": {
                         "type": "integer"
                     },
@@ -1100,14 +1113,19 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "updated_at": {
+                        "type": "string"
                     }
                 },
                 "required": [
                     "id",
                     "title",
+                    "character_count",
                     "position",
                     "status",
-                    "published_at"
+                    "published_at",
+                    "updated_at"
                 ],
                 "title": "EpisodeSummaryResource"
             },
@@ -1188,6 +1206,14 @@
                     "draft_episode_count": {
                         "type": "integer"
                     },
+                    "published_character_count": {
+                        "type": "integer",
+                        "description": "\u516c\u958b\u3057\u305f\u8a71\u306e\u6587\u5b57\u6570\u306e\u5408\u8a08"
+                    },
+                    "total_character_count": {
+                        "type": "integer",
+                        "description": "\u4e0b\u66f8\u304d\u3092\u542b\u3080\u5168\u8a71\u306e\u6587\u5b57\u6570\u306e\u5408\u8a08"
+                    },
                     "updated_at": {
                         "type": "string",
                         "description": "\u4f5c\u54c1\u306e\u66f4\u65b0\u65e5\u6642\u3068\u3001\u305d\u306e\u4f5c\u54c1\u306e\u8a71\u306e\u66f4\u65b0\u65e5\u6642\u306e\u3046\u3061\u6700\u3082\u65b0\u3057\u3044\u3082\u306e"
@@ -1207,6 +1233,8 @@
                     "created_at",
                     "published_episode_count",
                     "draft_episode_count",
+                    "published_character_count",
+                    "total_character_count",
                     "updated_at"
                 ],
                 "title": "MyWorkSummaryResource"
