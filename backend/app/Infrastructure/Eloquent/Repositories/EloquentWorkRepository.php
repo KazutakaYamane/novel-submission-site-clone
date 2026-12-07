@@ -3,22 +3,27 @@
 namespace App\Infrastructure\Eloquent\Repositories;
 
 use App\Domain\Episode\EpisodeStatus;
+use App\Domain\Work\EpisodeHeadline;
 use App\Domain\Work\Genre;
+use App\Domain\Work\MyWorkListItem;
+use App\Domain\Work\MyWorkListRepositoryInterface;
 use App\Domain\Work\MyWorkSummary;
 use App\Domain\Work\MyWorkSummaryRepositoryInterface;
 use App\Domain\Work\RatingFlag;
 use App\Domain\Work\Work;
 use App\Domain\Work\WorkRepositoryInterface;
 use App\Domain\Work\WorkStatus;
+use App\Infrastructure\Eloquent\Models\EpisodeModel;
 use App\Infrastructure\Eloquent\Models\TagModel;
 use App\Infrastructure\Eloquent\Models\WorkModel;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\DB;
 
 /**
  * @phpstan-import-type WorkChanges from WorkRepositoryInterface
  */
-final class EloquentWorkRepository implements MyWorkSummaryRepositoryInterface, WorkRepositoryInterface
+final class EloquentWorkRepository implements MyWorkListRepositoryInterface, MyWorkSummaryRepositoryInterface, WorkRepositoryInterface
 {
     public function create(
         string $userId,
@@ -69,15 +74,25 @@ final class EloquentWorkRepository implements MyWorkSummaryRepositoryInterface, 
         return $model === null ? null : self::toEntity($model);
     }
 
-    public function listSummariesByUser(string $userId): array
+    public function listByUser(string $userId): array
     {
         return self::summaryQuery()
+            // 本文は最大で数 MB あるので読まない。work_id は話を作品に振り分けるのに要る
+            ->with(['episodes' => fn (Relation $query) => $query->select(['id', 'work_id', 'title', 'status', 'updated_at'])->orderBy('position')])
             ->where('user_id', $userId)
             ->orderByRaw('GREATEST(updated_at, COALESCE(episodes_max_updated_at, updated_at)) DESC')
             // updated_at は秒単位なので、同じ秒の作品は UUIDv7 の id で作った順に並べる
             ->orderByDesc('id')
             ->get()
-            ->map(fn (WorkModel $model) => self::toSummary($model))
+            ->map(fn (WorkModel $model) => new MyWorkListItem(
+                summary: self::toSummary($model),
+                episodes: $model->episodes->map(fn (EpisodeModel $episode) => new EpisodeHeadline(
+                    id: $episode->id,
+                    title: $episode->title,
+                    status: EpisodeStatus::from($episode->status),
+                    updatedAt: $episode->updated_at->toDateTimeImmutable(),
+                ))->values()->all(),
+            ))
             ->values()
             ->all();
     }

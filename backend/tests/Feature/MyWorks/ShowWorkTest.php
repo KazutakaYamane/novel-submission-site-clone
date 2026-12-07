@@ -47,6 +47,16 @@ it('自分の作品を、話から集計した値をつけて返す', function (
         ]]);
 });
 
+it('話の要約は返さない', function () {
+    $work = WorkModel::factory()->state(['user_id' => $this->user->id])->create();
+    EpisodeModel::factory()->state(['work_id' => $work->id])->create();
+
+    $this->withToken($this->user->createToken('web')->plainTextToken)
+        ->getJson("/api/my/works/{$work->id}")
+        ->assertOk()
+        ->assertJsonMissingPath('data.episodes');
+});
+
 it('他人の未公開の作品なら、存在を隠して 404 を返す', function () {
     $work = WorkModel::factory()->create();
 

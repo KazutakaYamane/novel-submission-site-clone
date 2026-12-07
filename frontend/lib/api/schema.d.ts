@@ -221,6 +221,13 @@ export interface components {
          * @enum {string}
          */
         DemoRole: "author" | "reader";
+        /** EpisodeHeadlineResource */
+        EpisodeHeadlineResource: {
+            id: string;
+            title: string;
+            status: components["schemas"]["EpisodeStatus"];
+            updated_at: string;
+        };
         /** EpisodeResource */
         EpisodeResource: {
             id: string;
@@ -256,6 +263,30 @@ export interface components {
          * @enum {string}
          */
         Genre: "fantasy" | "action" | "sf" | "love_story" | "romance" | "drama" | "horror" | "mystery" | "nonfiction" | "history" | "criticism" | "others" | "maho" | "fan_fiction";
+        /** MyWorkListItemResource */
+        MyWorkListItemResource: {
+            id: string;
+            title: string;
+            catchphrase: string | null;
+            introduction: string;
+            genre: components["schemas"]["Genre"];
+            status: components["schemas"]["WorkStatus"];
+            rating_flags: components["schemas"]["RatingFlag"][];
+            tags: string[];
+            published_at: string | null;
+            last_episode_published_at: string | null;
+            created_at: string;
+            published_episode_count: number;
+            draft_episode_count: number;
+            /** @description 公開した話の文字数の合計 */
+            published_character_count: number;
+            /** @description 下書きを含む全話の文字数の合計 */
+            total_character_count: number;
+            /** @description 作品の更新日時と、その作品の話の更新日時のうち最も新しいもの */
+            updated_at: string;
+            /** @description 作品の管理の話の一覧と同じ position の順 */
+            episodes: components["schemas"]["EpisodeHeadlineResource"][];
+        };
         /** MyWorkSummaryResource */
         MyWorkSummaryResource: {
             id: string;
@@ -608,14 +639,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Array of `MyWorkSummaryResource` */
+            /** @description Array of `MyWorkListItemResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["MyWorkSummaryResource"][];
+                        data: components["schemas"]["MyWorkListItemResource"][];
                     };
                 };
             };

@@ -40,6 +40,48 @@ it('自分の作品だけを、公開した話の数・下書きの話の数・�
         ->assertJsonPath('data.0.updated_at', '2026-10-04T09:00:00+00:00');
 });
 
+it('各作品に、話の id・題名・状態・更新日時を話の一覧と同じ position の順で返す', function () {
+    $work = ($this->work)('2026-10-01 09:00:00');
+    $second = EpisodeModel::factory()->state([
+        'work_id' => $work->id, 'title' => '第二話', 'status' => 'draft', 'position' => 2, 'updated_at' => '2026-10-02 09:00:00',
+    ])->create();
+    $first = EpisodeModel::factory()->state([
+        'work_id' => $work->id, 'title' => '第一話', 'status' => 'published', 'published_at' => '2026-10-03 09:00:00', 'position' => 1, 'updated_at' => '2026-10-03 09:00:00',
+    ])->create();
+
+    $response = $this->withToken($this->token)->getJson('/api/my/works')->assertOk();
+
+    expect($response->json('data.0.episodes'))->toBe([
+        ['id' => $first->id, 'title' => '第一話', 'status' => 'published', 'updated_at' => '2026-10-03T09:00:00+00:00'],
+        ['id' => $second->id, 'title' => '第二話', 'status' => 'draft', 'updated_at' => '2026-10-02T09:00:00+00:00'],
+    ])->and($response->json('data.0.episodes.*.id'))
+        ->toBe($this->withToken($this->token)->getJson("/api/my/works/{$work->id}/episodes")->json('data.*.id'));
+});
+
+it('話の無い作品は、episodes を空の配列にする', function () {
+    ($this->work)('2026-10-01 09:00:00');
+
+    $this->withToken($this->token)
+        ->getJson('/api/my/works')
+        ->assertJsonPath('data.0.episodes', []);
+});
+
+it('一覧を返すときに話の本文を読まない', function () {
+    $work = ($this->work)('2026-10-01 09:00:00');
+    ($this->episode)($work, 'draft', '2026-10-02 09:00:00');
+
+    DB::enableQueryLog();
+    $this->withToken($this->token)->getJson('/api/my/works')->assertOk();
+    DB::disableQueryLog();
+
+    // 作品のクエリの中の集計のサブクエリを除き、episodes から行を読むクエリの列だけを見る
+    $columns = collect(DB::getQueryLog())
+        ->map(fn (array $query) => preg_match('/^select ([^()]*?) from `episodes`/', $query['query'], $m) === 1 ? $m[1] : null)
+        ->filter();
+    expect($columns)->not->toBeEmpty()
+        ->each(fn ($selected) => $selected->not->toContain('*')->not->toContain('body'));
+});
+
 it('作品を話より後に更新したときは、作品の更新日時を返す', function () {
     $work = ($this->work)('2026-10-05 09:00:00');
     ($this->episode)($work, 'draft', '2026-10-04 09:00:00');
