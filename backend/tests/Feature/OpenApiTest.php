@@ -175,6 +175,23 @@ it('自分の作品の一覧の応答に、話の数と更新日時の型を含�
         ->and($schema['required'])->toContain('published_episode_count', 'draft_episode_count', 'updated_at');
 });
 
+it('自分の作品の一覧の応答に、話の要約の配列の型を含む', function () {
+    $item = $this->document['paths']['/my/works']['get']['responses']['200']['content']['application/json']['schema']['properties']['data']['items'];
+    $schema = isset($item['$ref'])
+        ? $this->document['components']['schemas'][str_replace('#/components/schemas/', '', $item['$ref'])]
+        : $item;
+    $episode = $schema['properties']['episodes']['items'];
+    $episode = isset($episode['$ref'])
+        ? $this->document['components']['schemas'][str_replace('#/components/schemas/', '', $episode['$ref'])]
+        : $episode;
+
+    expect($schema['properties']['episodes']['type'])->toBe('array')
+        ->and($schema['required'])->toContain('episodes')
+        ->and(array_keys($episode['properties']))->toBe(['id', 'title', 'status', 'updated_at'])
+        ->and($episode['properties']['updated_at']['type'])->toBe('string')
+        ->and($episode['required'])->toBe(['id', 'title', 'status', 'updated_at']);
+});
+
 it('自分の作品の応答に、話の数・文字数の合計・更新日時の型を含む', function () {
     $schema = $this->document['paths']['/my/works/{work}']['get']['responses']['200']['content']['application/json']['schema']['properties']['data'];
     $schema = isset($schema['$ref'])

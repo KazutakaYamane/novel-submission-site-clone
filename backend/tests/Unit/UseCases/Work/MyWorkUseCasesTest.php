@@ -1,6 +1,10 @@
 <?php
 
+use App\Domain\Episode\EpisodeStatus;
+use App\Domain\Work\EpisodeHeadline;
 use App\Domain\Work\Genre;
+use App\Domain\Work\MyWorkListItem;
+use App\Domain\Work\MyWorkListRepositoryInterface;
 use App\Domain\Work\MyWorkSummary;
 use App\Domain\Work\MyWorkSummaryRepositoryInterface;
 use App\Domain\Work\RatingFlag;
@@ -20,18 +24,21 @@ beforeEach(function () {
 
     $this->pageCache = new InMemoryPublicPageCache;
 
-    $this->summaries = new class implements MyWorkSummaryRepositoryInterface
+    $this->summaries = new class implements MyWorkListRepositoryInterface, MyWorkSummaryRepositoryInterface
     {
         /** @var array<string, MyWorkSummary> 作品 id => 作品と集計した値 */
         public array $rows = [];
 
-        public function listSummariesByUser(string $userId): array
+        /** @var array<string, list<EpisodeHeadline>> 作品 id => position の順の話 */
+        public array $episodes = [];
+
+        public function listByUser(string $userId): array
         {
             $summaries = array_values(array_filter($this->rows, fn (MyWorkSummary $summary) => $summary->work->userId === $userId));
             // 本物は同じ日時なら UUIDv7 の id の降順。ここでは連番の id で代える
             usort($summaries, fn (MyWorkSummary $a, MyWorkSummary $b) => [$b->updatedAt, $b->work->id] <=> [$a->updatedAt, $a->work->id]);
 
-            return $summaries;
+            return array_map(fn (MyWorkSummary $summary) => new MyWorkListItem($summary, $this->episodes[$summary->work->id] ?? []), $summaries);
         }
 
         public function findSummary(string $workId): ?MyWorkSummary
@@ -102,7 +109,18 @@ describe('ListMyWorksUseCase', function () {
         $new = ($this->addSummary)(($this->addWork)('work-new', 'user-1', createdAt: '2026-10-01'), '2026-10-04');
         ($this->addSummary)(($this->addWork)('work-other', 'user-2'), '2026-10-05');
 
-        expect((new ListMyWorksUseCase($this->summaries))('user-1'))->toBe([$new, $old]);
+        $items = (new ListMyWorksUseCase($this->summaries))('user-1');
+
+        expect(array_map(fn (MyWorkListItem $item) => $item->summary, $items))->toBe([$new, $old]);
+    });
+
+    it('各作品に、その作品の話を返す', function () {
+        $summary = ($this->addSummary)(($this->addWork)('work-1', 'user-1'));
+        $episode = new EpisodeHeadline('episode-1', '第一話', EpisodeStatus::Draft, new DateTimeImmutable('2026-10-03'));
+        $this->summaries->episodes['work-1'] = [$episode];
+
+        expect((new ListMyWorksUseCase($this->summaries))('user-1'))
+            ->toEqual([new MyWorkListItem($summary, [$episode])]);
     });
 });
 

@@ -2,20 +2,20 @@
 
 namespace App\UseCases\Work;
 
-use App\Domain\Work\MyWorkSummary;
-use App\Domain\Work\MyWorkSummaryRepositoryInterface;
+use App\Domain\Work\MyWorkListItem;
+use App\Domain\Work\MyWorkListRepositoryInterface;
 
 final readonly class ListMyWorksUseCase
 {
     public function __construct(
-        private MyWorkSummaryRepositoryInterface $summaries,
+        private MyWorkListRepositoryInterface $works,
     ) {}
 
     /**
-     * @return list<MyWorkSummary>
+     * @return list<MyWorkListItem>
      */
     public function __invoke(string $userId): array
     {
-        return $this->summaries->listSummariesByUser($userId);
+        return $this->works->listByUser($userId);
     }
 }
