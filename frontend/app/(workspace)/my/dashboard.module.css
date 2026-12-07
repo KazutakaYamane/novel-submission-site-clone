@@ -1,0 +1,109 @@
+/* 本家の中央の列は幅 680(枠を含めて 682)。右の列は作らないので、サイドバーの右から 34px の左寄せにして右は余白にする */
+.main {
+  max-width: calc(682px + 34px * 2);
+  padding: 0 34px var(--space-7l);
+}
+
+/* 本家: 見出しは上 51・高さ 29 の 24px の太字、箱は上 110 から。行の高さを 1.2(28.8px)にすると箱が端数の位置になる */
+.heading {
+  margin: 1px 0 30px;
+  font-size: var(--font-size-24);
+  font-weight: 700;
+  line-height: 29px;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 本家: 札の列は左 12・幅 96(札 80 と右の余白 16)、作品名は上 14 から */
+.row {
+  display: flex;
+  padding: 0 12px 13px;
+}
+
+.badgeColumn {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: center;
+  width: 96px;
+  padding: 14px 16px 0 0;
+}
+
+.episodeCount {
+  margin-top: var(--space-4s);
+  font-size: var(--font-size-12);
+  line-height: 1;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title {
+  padding: 14px 0 4px;
+  overflow: hidden;
+  font-size: var(--font-size-15);
+  font-weight: 700;
+  line-height: var(--line-height-heading);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.updated {
+  color: var(--color-text-weak);
+  font-size: var(--font-size-11_5);
+  line-height: var(--line-height-heading);
+}
+
+.empty {
+  padding: var(--space-m) 0;
+  text-align: center;
+}
+
+/* 本家: 上線 1px #DDD の下に、高さ 42・14px の中央寄せのリンク */
+.footer {
+  border-top: 1px solid var(--color-border);
+}
+
+.all {
+  display: block;
+  padding: 14px 0;
+  line-height: 1;
+  text-align: center;
+}
+
+/* 本家のスマホ: 箱は左右 16(枠の内側は 17)、札は 53×16、作品名 14px、「すべての小説を見る」13px・高さ 39 */
+@media (max-width: 640px) {
+  .main {
+    max-width: none;
+    padding: 17px 16px var(--space-7l);
+  }
+
+  .heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .badgeColumn {
+    width: 69px;
+  }
+
+  .title {
+    font-size: var(--font-size-14);
+  }
+
+  .all {
+    padding: 13px 0;
+    font-size: var(--font-size-13);
+  }
+}

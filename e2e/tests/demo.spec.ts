@@ -9,7 +9,7 @@ test("ゲストがデモ作者で始めると初期作品の編集画面へ移�
 
   await expect(page).toHaveURL(/\/my\/works\/[0-9a-f-]{36}$/);
   await expect(header.getByTestId("header-user-name")).toHaveText(/^デモ作者-/);
-  await expect(header.getByRole("link", { name: "作品の管理" })).toHaveAttribute("href", "/my/works");
+  await expect(header.getByRole("link", { name: "ワークスペース" })).toHaveAttribute("href", "/my");
   await expect(header.getByRole("button", { name: "ログアウト" })).toBeVisible();
   await expect(header.getByRole("button", { name: /デモ/ })).toHaveCount(0);
 });
@@ -24,6 +24,19 @@ test("ゲストがデモ読者で始めると / へ移る", async ({ page }) => 
   await expect(page.getByRole("banner").getByTestId("header-user-name")).toHaveText(/^デモ読者-/);
 });
 
+test("ログイン中のサイト共通のヘッダーに「ワークスペース」のリンクが出て、「作品の管理」のリンクは出ない", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const header = page.getByRole("banner");
+  await waitForForm(page, "デモ読者として始める", header);
+  await header.getByRole("button", { name: "デモ読者として始める" }).click();
+  await expect(header.getByTestId("header-user-name")).toHaveText(/^デモ読者-/);
+
+  await expect(header.getByRole("link", { name: "ワークスペース" })).toHaveAttribute("href", "/my");
+  await expect(header.getByRole("link", { name: "作品の管理" })).toHaveCount(0);
+});
+
 test("ゲストのヘッダーにログインのリンクとデモのボタンがあり、会員登録のリンクは無い", async ({ page }) => {
   await page.goto("/");
   const header = page.getByRole("banner");
@@ -31,6 +44,12 @@ test("ゲストのヘッダーにログインのリンクとデモのボタン�
   await expect(header.getByRole("link", { name: /新規登録|会員登録/ })).toHaveCount(0);
   await expect(header.getByRole("button", { name: "デモ作者として始める" })).toBeVisible();
   await expect(header.getByRole("button", { name: "デモ読者として始める" })).toBeVisible();
+});
+
+test("無効なトークンの cookie で /my を開くと、/session-expired へ移る", async ({ page, context }) => {
+  await context.addCookies([{ name: "auth_token", value: "1|invalid", domain: "web", path: "/" }]);
+  await page.goto("/my");
+  await expect(page).toHaveURL("/session-expired");
 });
 
 test("無効なトークンの cookie で /my/works を開くと、/session-expired にリセットの説明とデモのボタンが出る", async ({
@@ -64,7 +83,7 @@ test("ログイン中にトークンが無効になると、ヘッダーのリ�
 
   // 日次リセットでトークンが消えた状態。ページを開いたまま、クライアントの遷移で移る
   await context.addCookies([{ name: "auth_token", value: "1|invalid", domain: "web", path: "/" }]);
-  await header.getByRole("link", { name: "作品の管理" }).click();
+  await header.getByRole("link", { name: "ワークスペース" }).click();
 
   await expect(page).toHaveURL("/session-expired");
   await expect(header.getByRole("link", { name: "ログイン" })).toBeVisible();

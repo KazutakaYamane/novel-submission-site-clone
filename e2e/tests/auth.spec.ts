@@ -30,6 +30,22 @@ test("/signup を開くと 404 になる", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "ページが見つかりません" })).toBeVisible();
 });
 
+test("未ログインで /my を開くと /login へリダイレクトされる", async ({ page }) => {
+  await page.goto("/my");
+  await expect(page).toHaveURL("/login");
+});
+
+test("ログイン済みで /login を開くと /my へ移る", async ({ page }) => {
+  await page.goto("/login");
+  const main = page.getByRole("main");
+  await waitForForm(page, "デモ読者として始める", main);
+  await main.getByRole("button", { name: "デモ読者として始める" }).click();
+  await expect(page).toHaveURL("/");
+
+  await page.goto("/login");
+  await expect(page).toHaveURL("/my");
+});
+
 test("未ログインで /my/works を開くと /login へリダイレクトされる", async ({ page }) => {
   await page.goto("/my/works");
   await expect(page).toHaveURL("/login");

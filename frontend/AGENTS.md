@@ -30,7 +30,8 @@ Node runs in the container: `docker compose exec web <cmd>`
 app/                         routes; files used by one route live in that route's folder
   layout.tsx                 <html>, fonts, metadata, and the footer of every page
   (site)/layout.tsx          the content frame under the site header (width, top padding); public pages and auth pages, except the episode page
-  (workspace)/my/            the author's pages (/my/*) under the workspace bar instead of the site header
+  (workspace)/my/            the author's pages (/my/*) in the workspace frame (sidebar on PC, two bars on phones) instead of the site header
+  (episode-editor)/my/       the episode editor, with its own bar and outside the workspace frame
   <route>/page.tsx           composes boundaries; little logic
   <route>/<name>.tsx         components used only by this route (Server or Client)
   <route>/<name>.module.css  styles of <name>.tsx

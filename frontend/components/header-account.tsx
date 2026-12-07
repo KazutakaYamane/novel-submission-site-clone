@@ -13,8 +13,8 @@ export async function HeaderAccount() {
         <span className={styles.userName} data-testid="header-user-name">
           {user.name}
         </span>
-        <Link href="/my/works" className={styles.link}>
-          作品の管理
+        <Link href="/my" className={styles.link}>
+          ワークスペース
         </Link>
         <LogoutButton className={styles.link} />
       </div>

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { isUuid } from "@/lib/uuid";
 import type { WorkInput } from "@/lib/work-form";
 import { getMine, writeMine, type WriteResult } from "./my-request";
@@ -45,7 +46,8 @@ export async function listMyWorks(): Promise<MyWorkSummary[]> {
   }));
 }
 
-export async function getMyWork(workId: string): Promise<MyWork | null> {
+// 作品の管理は右上の帯の作品名と本文の両方で呼ぶ。getCurrentUser と同じ理由で cache() で 1 回にまとめる
+export const getMyWork = cache(async (workId: string): Promise<MyWork | null> => {
   if (!isUuid(workId)) return null;
   const body = await getMine<WorkResponse>(`/my/works/${workId}`);
   if (!body) return null;
@@ -60,7 +62,7 @@ export async function getMyWork(workId: string): Promise<MyWork | null> {
     ratingFlags: data.rating_flags,
     tags: data.tags,
   };
-}
+});
 
 export async function createWork(input: WorkInput): Promise<WriteResult<{ id: string }>> {
   return writeMine("/my/works", { method: "POST", body: input }, ({ data }: WorkResponse) => ({ id: data.id }));

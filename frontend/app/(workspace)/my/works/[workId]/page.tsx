@@ -18,7 +18,14 @@ type Props = PageProps<"/my/works/[workId]">;
 export default function EditWorkPage({ params }: Props) {
   return (
     <>
-      <WorkspaceHeader current="section" />
+      <WorkspaceHeader
+        current={{ item: "works", isItemPage: false }}
+        pageName={
+          <Suspense fallback={null}>
+            <WorkTitle params={params} />
+          </Suspense>
+        }
+      />
       <main className={styles.main}>
         <Suspense fallback={<p>読み込み中…</p>}>
           <EditWork params={params} />
@@ -26,6 +33,13 @@ export default function EditWorkPage({ params }: Props) {
       </main>
     </>
   );
+}
+
+// getMyWork は EditWork と同じ描画の中で 1 回にまとまる(lib/api/my-works.ts)。存在しない作品の 404 は EditWork が出す
+async function WorkTitle({ params }: Pick<Props, "params">) {
+  const { workId } = await params;
+  const work = await getMyWork(workId);
+  return work?.title ?? null;
 }
 
 async function EditWork({ params }: Pick<Props, "params">) {

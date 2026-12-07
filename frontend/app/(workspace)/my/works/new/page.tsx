@@ -11,7 +11,7 @@ import styles from "./page.module.css";
 export default function NewWorkPage() {
   return (
     <>
-      <WorkspaceHeader current="section" />
+      <WorkspaceHeader current={{ item: "works", isItemPage: false }} pageName="新しい作品" />
       <main className={styles.main}>
         <WorkspaceBreadcrumb current="新しい作品" />
         <Suspense fallback={<p>読み込み中…</p>}>

@@ -1,34 +1,27 @@
-/* 本家のワークスペースの上の帯: 高さ 45px、下線 1px #E5E5E5。固定せず、本文と一緒に流れる */
-.bar {
-  border-bottom: 1px solid var(--color-border-bar);
-  background: var(--color-bg);
+/*
+ * PC: 本家と同じく、左のサイドバー(幅 200、背景 #F2F1F0、全高)と右上の帯(高さ 50、左右 34)をどちらも固定する。
+ * 中身をずらすのは app/(workspace)/layout.module.css。スマホの 2 段の帯の要素は、下の @media で並べ替える
+ */
+.sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 200px;
+  background: var(--color-bg-beige);
 }
 
-.inner {
-  display: grid;
-  grid-template-areas: "brand nav account";
-  grid-template-columns: auto 1fr auto;
-  grid-template-rows: 44px;
-  align-items: center;
-  max-width: var(--width-workspace);
-  margin: 0 auto;
-  padding: 0 var(--space-1s);
-}
-
-.brand {
-  display: flex;
-  grid-area: brand;
-  align-items: center;
-  gap: var(--space-4s);
-}
-
+/* 本家: ロゴ 30×30 は左 32・上 32 */
 .logoLink {
+  position: absolute;
+  top: 32px;
+  left: 32px;
   display: flex;
 }
 
 .logo {
-  width: 16px;
-  height: 16px;
+  width: 30px;
+  height: 30px;
 }
 
 .logoSquare {
@@ -39,95 +32,184 @@
   stroke: var(--color-white);
 }
 
-/* 本家: 約 14px の太字 */
+/* スマホの 1 段目の「ワークスペース」 */
 .title {
-  font-size: var(--font-size-14);
-  font-weight: 700;
-  white-space: nowrap;
+  display: none;
 }
 
+/* 本家: 項目は上 82 から */
 .nav {
-  display: flex;
-  grid-area: nav;
-  height: 100%;
-  margin-left: 34px;
+  position: absolute;
+  top: 82px;
+  right: 0;
+  left: 0;
 }
 
-/* 本家: アイコン 20 前後と 約 11px のラベル。今いる項目は #0990CC。項目は 1 つで、どのページでも今いる項目になる */
+.navList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 本家: 高さ 34、左 32、14px #222。今いる項目は太字で、左端に黒い縦線 */
 .navLink {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-4s);
-  color: var(--color-primary-dark);
-  font-size: var(--font-size-11);
-  white-space: nowrap;
+  height: 34px;
+  padding-left: 32px;
+  font-size: var(--font-size-14);
+  line-height: 1;
+}
+
+.navLink[aria-current] {
+  font-weight: 700;
+}
+
+.navLink[aria-current]::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 0;
+  width: 4px;
+  height: 14px;
+  background: var(--color-black);
 }
 
 .navIcon {
-  width: 20px;
-  height: 20px;
+  display: none;
 }
 
+/* 中身(position なし)より手前、フッター(position: relative)より手前に描く */
+.bar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 200px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-m);
+  height: 50px;
+  padding: 0 34px;
+  background: var(--color-bg);
+}
+
+.pageName {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--font-size-14);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 本家: 「トップ」「マイページ」「@ユーザー名」は 12.6px #222 で、12px ずつ空く */
 .account {
   display: flex;
-  grid-area: account;
+  flex-shrink: 0;
   align-items: center;
-  gap: var(--space-2s);
-  min-width: 0;
+  gap: 12px;
+}
+
+.accountLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font-size: var(--font-size-12_6);
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 .userName {
   max-width: 200px;
   overflow: hidden;
-  font-size: var(--font-size-13);
+  font-size: var(--font-size-12_6);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.logout {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-text-weak);
-  font-size: var(--font-size-13);
-  white-space: nowrap;
-  cursor: pointer;
-}
 
-/* 本家のスマホ: 1 段目(高さ 32px、下線 1px #DDD)と、5 項目を等分した 2 段目のナビ(高さ 44px) */
+/*
+ * スマホ: 1 段目(高さ 34、左に「ワークスペース」、右にアカウントのボタン)と 2 段目のナビ(高さ 44)。
+ * サイドバーと右上の帯の箱を display: contents で消し、中の要素を header のグリッドに並べる
+ */
 @media (max-width: 640px) {
-  .inner {
-    grid-template-areas:
-      "brand account"
-      "nav nav";
-    grid-template-columns: 1fr auto;
-    grid-template-rows: 31px 44px;
-    max-width: none;
-    padding: 0;
+  .header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 34px 44px;
+    border-bottom: 1px solid var(--color-border);
   }
 
-  .brand {
-    padding-left: var(--space-2s);
+  .sidebar,
+  .bar {
+    display: contents;
   }
 
-  .account {
-    padding-right: var(--space-2s);
+  .logoLink,
+  .pageName,
+  .account,
+  .dashboardItem {
+    display: none;
   }
 
-  .userName {
-    max-width: 120px;
+  /* 本家: 幅 130、左 10 に 16×16 のロゴ、14px の太字 */
+  .title {
+    display: flex;
+    grid-row: 1;
+    grid-column: 1;
+    align-items: center;
+    gap: var(--space-3s);
+    width: 130px;
+    padding-left: var(--space-1s);
+    font-size: var(--font-size-14);
+    font-weight: 700;
   }
 
+  .titleLogo {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* 1 段目の下線 1px #DDD は、1 段目の高さ 34 の内側に描く */
   .nav {
-    margin-left: 0;
-    border-top: 1px solid var(--color-border);
+    position: static;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    box-shadow: 0 -1px 0 0 var(--color-border);
   }
 
+  .navList {
+    display: flex;
+  }
+
+  /* 本家: 1 項目 78×44、20×20 のアイコンと 10px のラベル。今いる項目は #0081C2、ほかは #666 */
   .navLink {
     flex-direction: column;
     justify-content: center;
-    gap: 2px;
-    width: 20%;
+    gap: 3px;
+    width: 78px;
+    height: 44px;
+    padding: 0;
+    color: var(--color-text-weak);
     font-size: var(--font-size-10);
+  }
+
+  .navLink[aria-current] {
+    color: var(--color-link);
+    font-weight: 400;
+  }
+
+  .navLink[aria-current]::before {
+    content: none;
+  }
+
+  .navIcon {
+    display: block;
+    width: 20px;
+    height: 20px;
   }
 }

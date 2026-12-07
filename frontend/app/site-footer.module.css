@@ -1,4 +1,6 @@
+/* ワークスペースの固定したサイドバーより手前に描く(positioned の要素どうしは文書の順に重なる) */
 .footer {
+  position: relative;
   padding: var(--space-3l) 0 var(--space-7l);
   background: var(--color-bg-footer);
   color: var(--color-text-weak);

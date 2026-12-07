@@ -3,11 +3,22 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.medium {
   width: 55px;
   height: 16px;
   font-size: var(--font-size-11);
-  font-weight: 700;
-  line-height: 1;
+}
+
+/* 本家: 角丸 2px */
+.large {
+  width: 80px;
+  height: 20px;
+  border-radius: var(--radius-workspace);
+  font-size: var(--font-size-12);
 }
 
 .unpublished {
@@ -24,4 +35,12 @@
 .published {
   background: var(--color-primary);
   color: var(--color-white);
+}
+
+@media (max-width: 640px) {
+  .large {
+    width: 53px;
+    height: 16px;
+    font-size: var(--font-size-11);
+  }
 }
