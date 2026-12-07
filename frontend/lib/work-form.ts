@@ -41,7 +41,8 @@ export function parseWorkForm(form: FormData): ParsedWorkForm {
   const genre = form.get("genre");
   const status = form.get("status");
   const ratingFlags = form.getAll("rating_flags");
-  if (typeof genre !== "string" || (genre !== "" && !isGenre(genre))) return INVALID;
+  // ジャンルはラジオボタンなので、選んでいなければ値が届かない
+  if (genre !== null && (typeof genre !== "string" || (genre !== "" && !isGenre(genre)))) return INVALID;
   if (typeof status !== "string" || !isWorkStatus(status)) return INVALID;
   if (!ratingFlags.every((flag): flag is RatingFlag => typeof flag === "string" && isRatingFlag(flag))) return INVALID;
   if (Object.keys(fieldErrors).length > 0) return { ok: false, state: { status: "error", fieldErrors } };
@@ -53,7 +54,7 @@ export function parseWorkForm(form: FormData): ParsedWorkForm {
       title,
       catchphrase,
       introduction,
-      ...(genre !== "" && { genre }),
+      ...(typeof genre === "string" && genre !== "" && { genre }),
       status,
       rating_flags: ratingFlags,
       tags: splitTags(tags),
@@ -67,4 +68,28 @@ export function splitTags(input: string): string[] {
     .split(/[、,，\r\n]/)
     .map((tag) => tag.trim())
     .filter((tag) => tag !== "");
+}
+
+// 以下は入力中の案内(frontend/AGENTS.md の Role の例外)。判定の正は Laravel で、送れば 422 が入力欄の下に出る
+
+// backend/config/work.php の max_length.catchphrase と同じ値
+export const CATCHPHRASE_MAX_LENGTH = 35;
+
+// Laravel の max は mb_strlen で数えるので、UTF-16 の長さではなくコードポイントで数える
+export function characterLength(value: string): number {
+  return [...value].length;
+}
+
+export function remainingCatchphraseLength(catchphrase: string): number {
+  return CATCHPHRASE_MAX_LENGTH - characterLength(catchphrase);
+}
+
+// 送信のボタンを押せない理由。Laravel は作品のタイトルの前後の空白を削ってから必須を確かめる(TrimStrings)
+export function workSubmitBlocker({ title, genre }: { title: string; genre: string }): string | null {
+  const missingTitle = title.trim() === "";
+  const missingGenre = genre === "";
+  if (missingTitle && missingGenre) return "小説タイトルの入力とジャンルの選択が必要です";
+  if (missingTitle) return "小説タイトルの入力が必要です";
+  if (missingGenre) return "ジャンルの選択が必要です";
+  return null;
 }

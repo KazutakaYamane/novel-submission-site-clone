@@ -1,8 +1,6 @@
 "use server";
 import { refresh } from "next/cache";
-import { redirect } from "next/navigation";
 import type { ActionState } from "@/lib/action-state";
-import { createEpisode } from "@/lib/api/my-episodes";
 import { failedActionState } from "@/lib/api/my-request";
 import { updateWork } from "@/lib/api/my-works";
 import { isUuid } from "@/lib/uuid";
@@ -21,17 +19,3 @@ export async function updateWorkAction(_: ActionState, form: FormData): Promise<
   return { status: "ok" };
 }
 
-// 上限は Laravel の max:100 より緩くし、極端に大きい値を Laravel へ送らないためだけに置く
-const MAX_TITLE_LENGTH = 1000;
-
-export async function createEpisodeAction(_: ActionState, form: FormData): Promise<ActionState> {
-  const workId = form.get("workId");
-  const title = form.get("title");
-  if (typeof workId !== "string" || !isUuid(workId) || typeof title !== "string" || title.length > MAX_TITLE_LENGTH) {
-    return { status: "error", message: "不正なリクエストです" };
-  }
-
-  const result = await createEpisode(workId, { title });
-  if (!result.ok) return failedActionState(result);
-  redirect(`/my/works/${workId}/episodes/${result.data.id}`);
-}

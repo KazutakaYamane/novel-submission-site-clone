@@ -134,7 +134,7 @@ it('422 のメッセージは日本語の項目名で返す', function () {
         ->assertUnprocessable()
         ->assertJsonPath('errors.title', ['タイトルを入力してください'])
         ->assertJsonPath('errors.catchphrase', ['キャッチコピーは35文字以内で入力してください'])
-        ->assertJsonPath('errors.introduction', ['あらすじを入力してください'])
+        ->assertJsonPath('errors.introduction', ['紹介文を入力してください'])
         ->assertJsonPath('errors.genre', ['ジャンルの値が正しくありません'])
         ->assertJsonPath('errors.status', ['連載状況の値が正しくありません'])
         ->assertJsonPath('errors', fn (array $errors) => $errors['rating_flags.0'] === ['セルフレイティングの値が正しくありません']);

@@ -24,7 +24,7 @@ return [
         'catchphrase' => 'キャッチコピー',
         'email' => 'メールアドレス',
         'genre' => 'ジャンル',
-        'introduction' => 'あらすじ',
+        'introduction' => '紹介文',
         'name' => '名前',
         'password' => 'パスワード',
         'rating_flags' => 'セルフレイティング',

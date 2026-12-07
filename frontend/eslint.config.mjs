@@ -85,11 +85,8 @@ const eslintConfig = defineConfig([
   },
   {
     files: ["app/**/page.tsx", "app/**/not-found.tsx"],
-    // 話ページと話の編集は本家と同じく、ログイン状態を出さない専用の帯を出す
-    ignores: [
-      "app/works/[[]workId]/episodes/[[]episodeId]/page.tsx",
-      "app/(episode-editor)/my/works/[[]workId]/episodes/[[]episodeId]/page.tsx",
-    ],
+    // 話ページと話の編集(新しい話を含む)は本家と同じく、ログイン状態を出さない専用の帯を出す
+    ignores: ["app/works/[[]workId]/episodes/[[]episodeId]/page.tsx", "app/(episode-editor)/**/page.tsx"],
     plugins: { "site-header": siteHeaderPlugin },
     rules: { "site-header/require-in-page": "error" },
   },

@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/api/me";
 import { listMyWorks } from "@/lib/api/my-works";
 import { redirectUnauthenticated } from "@/lib/auth";
 import { formatDate } from "@/lib/format-date";
-import { CollapsibleBox } from "./collapsible-box";
+import { CollapsibleBox } from "@/components/collapsible-box";
 import styles from "./dashboard.module.css";
 
 // 本家で何件まで出すかは採れていない(作業用のアカウントの作品が 1 つだった)
@@ -28,7 +28,7 @@ export async function Dashboard() {
               <li key={work.id} data-testid="recent-work">
                 <Link href={`/my/works/${work.id}`} className={styles.row}>
                   <span className={styles.badgeColumn}>
-                    <StatusBadge tone={work.published ? "published" : "unpublished"} size="large">
+                    <StatusBadge tone={work.published ? "published" : "unpublished"} size="dashboard">
                       {work.published ? "公開中" : "未公開"}
                     </StatusBadge>
                     <span className={styles.episodeCount}>

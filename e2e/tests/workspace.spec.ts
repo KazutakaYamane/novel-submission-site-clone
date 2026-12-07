@@ -1,12 +1,17 @@
 import { expect, test, type Browser, type BrowserContextOptions, type Locator, type Page } from "@playwright/test";
-import { createWork, startDemoAuthor, waitForForm } from "./helpers";
+import { createDraftEpisode, createWork, startDemoAuthor, waitForForm } from "./helpers";
 
-// 本家のワークスペース(ダッシュボード・作品の一覧・作品の管理・話の編集)の computed style と画像から読んだ寸法と比べる。PC は 1280×800、スマホは 390×844
+// 本家のワークスペース(ダッシュボード・作品の一覧・作品の管理・作品の設定・話の編集)の computed style(ui-reference/live/*.json)と比べる。PC は 1280×800、スマホは 390×844
 const PC = { width: 1280, height: 800 };
 const SP = { width: 390, height: 844 };
 
+const WORK_TITLE = "ワークスペースを確かめる作品";
+// 話が無く、キャッチコピーとタグが空の完結済の作品(紹介文は Laravel が必須にしている)。絞り込み・空の行・「追加」を確かめる
+const EMPTY_WORK_TITLE = "あいうえお完結した作品";
+
 let storageState: BrowserContextOptions["storageState"];
 let editPath: string;
+let emptyWorkPath: string;
 let episodePath: string;
 let authorName: string;
 
@@ -14,12 +19,18 @@ test.beforeAll(async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
   authorName = await startDemoAuthor(page);
-  editPath = await createWork(page, "ワークスペースを確かめる作品");
-  await waitForForm(page, "話を追加");
-  await page.getByLabel("話のタイトル").fill("第1話");
-  await page.getByRole("button", { name: "話を追加" }).click();
-  await expect(page).toHaveURL(new RegExp(`${editPath}/episodes/[0-9a-f-]{36}$`));
-  episodePath = new URL(page.url()).pathname;
+  emptyWorkPath = await createWork(page, EMPTY_WORK_TITLE);
+  await page.goto(`${emptyWorkPath}/edit`);
+  await waitForForm(page, "変更を保存");
+  await page.getByRole("radio", { name: "完結済" }).check();
+  await page.getByLabel("キャッチコピー").fill("");
+  await page.getByLabel("タグ").fill("");
+  await page.getByRole("button", { name: "変更を保存" }).click();
+  await expect(page.getByRole("status")).toHaveText("保存しました");
+
+  await page.goto("/my/works");
+  editPath = await createWork(page, WORK_TITLE);
+  episodePath = await createDraftEpisode(page, editPath, "第1話");
   storageState = await context.storageState();
   await context.close();
 });
@@ -29,6 +40,13 @@ async function openAsAuthor(browser: Browser, viewport: typeof PC, path: string)
   const page = await context.newPage();
   await page.goto(path);
   return page;
+}
+
+// EDIT は作品の管理、SETTINGS は作品の設定。作品の ID は beforeAll で決まる
+function workspacePath(path: string): string {
+  if (path === "EDIT") return editPath;
+  if (path === "SETTINGS") return `${editPath}/edit`;
+  return path;
 }
 
 // 中身は Suspense の後から届くので、表示されるのを待ってから測る
@@ -46,8 +64,8 @@ test.describe("PC の幅(1280px)", () => {
   test("ワークスペースの画面に、幅 200px のサイドバーと高さ 50px の右上の帯が出て、上の帯は出ない", async ({
     browser,
   }) => {
-    for (const path of ["/my", "/my/works", "/my/works/new", "EDIT"]) {
-      const page = await openAsAuthor(browser, PC, path === "EDIT" ? editPath : path);
+    for (const path of ["/my", "/my/works", "/my/works/new", "EDIT", "SETTINGS"]) {
+      const page = await openAsAuthor(browser, PC, workspacePath(path));
       const sidebar = page.getByTestId("workspace-sidebar");
       expect(await box(sidebar)).toMatchObject({ x: 0, y: 0, width: 200, height: 800 });
       await expect(sidebar).toHaveCSS("background-color", "rgb(242, 241, 240)");
@@ -87,11 +105,12 @@ test.describe("PC の幅(1280px)", () => {
     const cases = [
       { path: "/my", title: "ダッシュボード", current: "ダッシュボード", ariaCurrent: "page" },
       { path: "/my/works", title: "小説", current: "小説", ariaCurrent: "page" },
-      { path: "/my/works/new", title: "新しい作品", current: "小説", ariaCurrent: "true" },
-      { path: "EDIT", title: "ワークスペースを確かめる作品", current: "小説", ariaCurrent: "true" },
+      { path: "/my/works/new", title: "新しい小説を作成", current: "小説", ariaCurrent: "true" },
+      { path: "EDIT", title: WORK_TITLE, current: "小説", ariaCurrent: "true" },
+      { path: "SETTINGS", title: WORK_TITLE, current: "小説", ariaCurrent: "true" },
     ];
     for (const { path, title, current, ariaCurrent } of cases) {
-      const page = await openAsAuthor(browser, PC, path === "EDIT" ? editPath : path);
+      const page = await openAsAuthor(browser, PC, workspacePath(path));
       const name = page.getByTestId("workspace-bar").getByTestId("workspace-page-name");
       await expect(name).toHaveText(title);
       await expect(name).toHaveCSS("font-size", "14px");
@@ -166,113 +185,505 @@ test.describe("PC の幅(1280px)", () => {
     await expect(row.getByRole("link")).toHaveAttribute("href", editPath);
   });
 
-  test("作品の一覧は幅 800px の中央寄せで、右端から 10px に灰色の「新しい作品を書く」、行は高さ 60px", async ({
+  test("作品の一覧の見出し「小説」は 24px の太字で、横の作品数は 18px #666。「新しい小説を作成」は中身の右端に塗りで置く", async ({
     browser,
   }) => {
     const page = await openAsAuthor(browser, PC, "/my/works");
-    const create = page.getByRole("link", { name: "新しい作品を書く" });
-    await expect(create).toHaveCSS("background-color", "rgb(221, 221, 221)");
-    await expect(create).toHaveCSS("border", "1px solid rgb(187, 187, 187)");
+    const heading = page.getByRole("heading", { level: 1, name: "小説" });
+    expect(await box(heading)).toMatchObject({ x: 234, y: 51 });
+    await expect(heading).toHaveCSS("font-size", "24px");
+    await expect(heading).toHaveCSS("font-weight", "700");
+    const count = page.getByTestId("work-count");
+    await expect(count).toHaveText(String(await page.getByTestId("my-work").count()));
+    await expect(count).toHaveCSS("font-size", "18px");
+    await expect(count).toHaveCSS("color", "rgb(102, 102, 102)");
+
+    const create = page.getByRole("link", { name: "新しい小説を作成" });
+    await expect(create).toHaveAttribute("href", "/my/works/new");
+    await expect(create).toHaveCSS("background-color", "rgb(75, 170, 224)");
+    await expect(create).toHaveCSS("border", "1px solid rgb(9, 144, 204)");
+    await expect(create).toHaveCSS("border-radius", "3px");
+    await expect(create).toHaveCSS("font-size", "12px");
+    await expect(create).toHaveCSS("font-weight", "700");
     const createBox = await box(create);
-    expect(createBox.height).toBe(30);
-    // サイドバーの右(200〜1280)の中央: 200 + (1080 + 800) / 2 - 10
-    expect(createBox.x + createBox.width).toBe(1130);
-
-    const row = page.getByTestId("my-work").first();
-    expect(await box(row)).toMatchObject({ x: 340, width: 800, height: 60 });
-    const badge = row.getByText("未公開");
-    expect(await box(badge)).toMatchObject({ width: 55, height: 16 });
-    await expect(badge).toHaveCSS("background-color", "rgb(234, 213, 181)");
+    expect(createBox).toMatchObject({ y: 100, height: 30 });
+    expect(createBox.x + createBox.width).toBe(1246);
   });
 
-  test("作品の管理は幅 768px の中央寄せで、パンくずと「小説設定」の箱がある", async ({ browser }) => {
-    const page = await openAsAuthor(browser, PC, editPath);
-    const breadcrumb = page.getByRole("navigation", { name: "パンくずリスト" });
-    await expect(breadcrumb.getByRole("link", { name: "作品の管理" })).toHaveAttribute("href", "/my/works");
-    await expect(breadcrumb).toContainText("ワークスペースを確かめる作品");
+  test("作品の行は高さ 64 で、札 80×20 と話数・開閉のボタン・15px の作品名・右に「エピソードを書く」と「作品の設定」が並ぶ", async ({
+    browser,
+  }) => {
+    const page = await openAsAuthor(browser, PC, "/my/works");
+    const row = page.getByTestId("my-work").filter({ hasText: WORK_TITLE });
+    const rowBox = await box(row);
+    // 下線 1px を含む
+    expect(rowBox).toMatchObject({ x: 234, width: 1012, height: 65 });
+    await expect(row).toHaveCSS("border-bottom", "1px solid rgb(221, 221, 221)");
 
-    const settings = page.getByRole("region", { name: "小説設定" });
-    // 200 + (1080 - 768) / 2
-    expect(await box(settings)).toMatchObject({ x: 356, width: 768 });
-    const heading = settings.getByRole("heading", { name: "小説設定" });
-    expect((await box(heading)).height).toBe(31);
-    await expect(heading).toHaveCSS("background-color", "rgb(242, 241, 240)");
-    await expect(settings.getByLabel("タイトル")).toHaveValue("ワークスペースを確かめる作品");
+    const badge = row.getByText("未公開", { exact: true });
+    expect(await box(badge)).toMatchObject({ x: 234, y: rowBox.y + 14, width: 80, height: 20 });
+    await expect(row.getByText("1話", { exact: true })).toHaveCSS("font-size", "12px");
+    expect(await box(row.getByRole("button", { name: "エピソードを表示" }))).toMatchObject({
+      x: 314,
+      width: 46,
+      height: 48,
+    });
+    const title = row.getByRole("link", { name: WORK_TITLE, exact: true });
+    await expect(title).toHaveAttribute("href", editPath);
+    await expect(title).toHaveCSS("font-size", "15px");
+    await expect(title).toHaveCSS("font-weight", "700");
+    expect((await box(title)).x).toBe(360);
+
+    const write = row.getByRole("link", { name: "エピソードを書く" });
+    await expect(write).toHaveAttribute("href", `${editPath}/episodes/new`);
+    expect(await box(write)).toMatchObject({ x: 1138, width: 36, height: 48 });
+    const settings = row.getByRole("link", { name: "作品の設定" });
+    await expect(settings).toHaveAttribute("href", `${editPath}/edit`);
+    expect(await box(settings)).toMatchObject({ x: 1210, width: 36, height: 48 });
   });
 
-  test("作品の管理の話の行は高さ 51px で、札・題名・「編集」のリンクが並び、「話を追加」は塗りのボタン", async ({
+  test("「全ての小説 ⌄」で連載中・完結済・未公開に絞り込め、選んだ値は URL に入って再読み込みしても残る", async ({
+    browser,
+  }) => {
+    const page = await openAsAuthor(browser, PC, "/my/works");
+    const all = await page.getByTestId("my-work").count();
+    const filter = page.getByRole("button", { name: "全ての小説" });
+    await expect(filter).toHaveCSS("font-size", "14px");
+    expect(await box(filter)).toMatchObject({ x: 234, y: 102 });
+
+    // ハイドレーション前のクリックは何も起こさないので、開くまで押し直す
+    await expect(async () => {
+      await filter.click();
+      await expect(filter).toHaveAttribute("aria-expanded", "true", { timeout: 500 });
+    }).toPass();
+    const menu = page.getByRole("list", { name: "絞り込み" });
+    const current = menu.getByRole("link", { name: /^全ての小説/ });
+    await expect(current).toHaveAttribute("aria-current", "true");
+    await expect(current).toHaveCSS("color", "rgb(9, 144, 204)");
+    await expect(current).toHaveCSS("font-weight", "700");
+    await expect(current).toContainText(String(all));
+    await expect(menu.getByRole("link", { name: /^完結済/ })).toContainText("1");
+    await expect(menu.getByRole("link", { name: /^連載中/ })).toHaveCSS("font-weight", "400");
+
+    await menu.getByRole("link", { name: /^完結済/ }).click();
+    await expect(page).toHaveURL("/my/works?filter=completed");
+    await expect(page.getByTestId("my-work")).toHaveCount(1);
+    await expect(page.getByTestId("my-work")).toContainText(EMPTY_WORK_TITLE);
+    await expect(page.getByRole("button", { name: "完結済" })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByTestId("my-work")).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "完結済" })).toBeVisible();
+
+    // 公開した話が無い作品
+    await page.goto("/my/works?filter=unpublished");
+    await expect(page.getByTestId("my-work").filter({ hasText: WORK_TITLE })).toHaveCount(1);
+  });
+
+  test("「更新日が新しい順 ⌄」で 6 通りに並べ替えられ、選んだ並び順は URL に入る", async ({ browser }) => {
+    const page = await openAsAuthor(browser, PC, "/my/works");
+    const sort = page.getByRole("button", { name: "更新日が新しい順" });
+    expect(await box(sort)).toMatchObject({ y: 102 });
+    await expect(async () => {
+      await sort.click();
+      await expect(sort).toHaveAttribute("aria-expanded", "true", { timeout: 500 });
+    }).toPass();
+    const menu = page.getByRole("list", { name: "並び順" });
+    await expect(menu.getByRole("link")).toHaveText([
+      "更新日が新しい順",
+      "更新日が古い順",
+      "作成日が新しい順",
+      "作成日が古い順",
+      "タイトル順",
+      "タイトル順（降順）",
+    ]);
+    await expect(menu.getByRole("link", { name: "更新日が新しい順" })).toHaveAttribute("aria-current", "true");
+    // 最後に作ってから話を足した作品が、更新日が最も新しい
+    await expect(page.getByTestId("my-work").first()).toContainText(WORK_TITLE);
+
+    await menu.getByRole("link", { name: "タイトル順", exact: true }).click();
+    await expect(page).toHaveURL("/my/works?sort=title_asc");
+    // 「あいうえお」で始まる作品が先頭
+    await expect(page.getByTestId("my-work").first()).toContainText(EMPTY_WORK_TITLE);
+    await page.reload();
+    await expect(page.getByTestId("my-work").first()).toContainText(EMPTY_WORK_TITLE);
+    await expect(page.getByRole("button", { name: "タイトル順" })).toBeVisible();
+  });
+
+  test("「⌄」で行を開くと背景が薄い灰色になって話の一覧が出て、開いた状態は再読み込みしても残る。開いても Laravel を呼ばない", async ({
+    browser,
+  }) => {
+    const page = await openAsAuthor(browser, PC, "/my/works");
+    const row = page.getByTestId("my-work").filter({ hasText: WORK_TITLE });
+    const toggle = row.getByRole("button", { name: "エピソードを表示" });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const episodes = row.getByRole("list", { name: "エピソード" });
+    await expect(episodes).toBeHidden();
+
+    const posts: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "POST") posts.push(request.url());
+    });
+    await expect(async () => {
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-expanded", "true", { timeout: 500 });
+    }).toPass();
+    expect(posts).toEqual([]);
+    await expect(row).toHaveCSS("background-color", "rgb(250, 250, 249)");
+    const episode = episodes.getByRole("link", { name: /第1話/ });
+    await expect(episode).toHaveAttribute("href", episodePath);
+    await expect(episode).toContainText("下書き");
+    await expect(episode).toContainText(/\d{4}年\d{1,2}月\d{1,2}日 \d{2}:\d{2}/);
+
+    await page.reload();
+    await expect(row.getByRole("button", { name: "エピソードを表示" })).toHaveAttribute("aria-expanded", "true");
+    await expect(episodes.getByRole("link", { name: /第1話/ })).toBeVisible();
+
+    await row.getByRole("button", { name: "エピソードを表示" }).click();
+    await expect(episodes).toBeHidden();
+    await expect(row).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  });
+
+  test("話の無い作品の行を開くと「まだエピソードはありません 作成」が出る", async ({ browser }) => {
+    const page = await openAsAuthor(browser, PC, "/my/works");
+    const row = page.getByTestId("my-work").filter({ hasText: EMPTY_WORK_TITLE });
+    const toggle = row.getByRole("button", { name: "エピソードを表示" });
+    await expect(async () => {
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-expanded", "true", { timeout: 500 });
+    }).toPass();
+    await expect(row.getByText("まだエピソードはありません")).toBeVisible();
+    await expect(row.getByRole("link", { name: "作成", exact: true })).toHaveAttribute(
+      "href",
+      `${emptyWorkPath}/episodes/new`,
+    );
+  });
+
+  test("作品の一覧の「エピソードを書く」で新しい話の画面へ移る", async ({ browser }) => {
+    const page = await openAsAuthor(browser, PC, "/my/works");
+    await page.getByTestId("my-work").filter({ hasText: WORK_TITLE }).getByRole("link", { name: "エピソードを書く" }).click();
+    await expect(page).toHaveURL(`${editPath}/episodes/new`);
+    await expect(page.getByTestId("editor-bar")).toContainText("新しいエピソードを作成");
+  });
+
+  test("作品の管理のパンくずは「小説 > 作品名」24px で、右に作品の設定への歯車がある。設定のフォームは無い", async ({
     browser,
   }) => {
     const page = await openAsAuthor(browser, PC, editPath);
-    const add = page.getByRole("button", { name: "話を追加" });
-    await expect(add).toHaveCSS("background-color", "rgb(75, 170, 224)");
-    await expect(add).toHaveCSS("border", "1px solid rgb(9, 144, 204)");
-    expect((await box(add)).height).toBe(30);
+    const breadcrumb = page.getByRole("navigation", { name: "パンくずリスト" });
+    const parent = breadcrumb.getByRole("link", { name: "小説" });
+    await expect(parent).toHaveAttribute("href", "/my/works");
+    await expect(parent).toHaveCSS("font-size", "24px");
+    await expect(parent).toHaveCSS("color", "rgb(102, 102, 102)");
+    expect(await box(parent)).toMatchObject({ x: 234, y: 51 });
+    const heading = breadcrumb.getByRole("heading", { level: 1, name: WORK_TITLE });
+    await expect(heading).toHaveCSS("font-size", "24px");
+    await expect(heading).toHaveCSS("font-weight", "700");
+    await expect(page.getByRole("main").getByRole("link", { name: "作品の設定" }).first()).toHaveAttribute(
+      "href",
+      `${editPath}/edit`,
+    );
+    await expect(page.getByLabel("タイトル")).toHaveCount(0);
+  });
+
+  test("作品の管理に「小説情報」(左、幅 200)と「小説設定」(残りの幅)の箱が並び、見出しのボタンで開閉する", async ({
+    browser,
+  }) => {
+    const page = await openAsAuthor(browser, PC, editPath);
+    const info = page.getByRole("region", { name: "小説情報" });
+    const infoBox = await box(info);
+    expect(infoBox).toMatchObject({ x: 234, width: 200 });
+    await expect(info).toHaveCSS("border-radius", "4px");
+    const infoToggle = info.getByRole("button", { name: "小説情報" });
+    expect((await box(infoToggle)).height).toBe(30);
+    await expect(infoToggle).toHaveCSS("font-size", "12px");
+    await expect(infoToggle).toHaveCSS("font-weight", "700");
+    await expect(info.getByText("未公開", { exact: true })).toBeVisible();
+    await expect(info.getByText("1話", { exact: true })).toBeVisible();
+    await expect(info.getByTestId("published-character-count")).toHaveText("0");
+    await expect(info.getByText(/^下書き含む \d+文字$/)).toHaveCSS("font-size", "11.5px");
+    await expect(info.getByText("最終更新日")).toHaveCSS("color", "rgb(102, 102, 102)");
+    await expect(info.getByText("未定")).toBeVisible();
+
+    const settings = page.getByRole("region", { name: "小説設定" });
+    const settingsBox = await box(settings);
+    expect(settingsBox.y).toBe(infoBox.y);
+    expect(settingsBox.x + settingsBox.width).toBe(1246);
+    const edit = settings.getByRole("link", { name: "編集", exact: true });
+    await expect(edit).toHaveAttribute("href", `${editPath}/edit`);
+    await expect(edit).toHaveCSS("font-size", "12px");
+    await expect(edit).toHaveCSS("color", "rgb(0, 129, 194)");
+    await expect(settings.getByText("キャッチコピー")).toHaveCSS("text-align", "right");
+    await expect(settings.getByText("最後の星が消える夜に")).toBeVisible();
+    await expect(settings.getByText("SF")).toBeVisible();
+
+    await expect(async () => {
+      await infoToggle.click();
+      await expect(infoToggle).toHaveAttribute("aria-expanded", "false", { timeout: 500 });
+    }).toPass();
+    await expect(info.getByText("未定")).toBeHidden();
+  });
+
+  test("空の小説設定の項目は「追加」で作品の設定へ移る", async ({ browser }) => {
+    const page = await openAsAuthor(browser, PC, emptyWorkPath);
+    const settings = page.getByRole("region", { name: "小説設定" });
+    const add = settings.getByRole("link", { name: "追加" });
+    await expect(add).toHaveCount(2);
+    for (const link of await add.all()) await expect(link).toHaveAttribute("href", `${emptyWorkPath}/edit`);
+  });
+
+  test("「章とエピソード」は 20px の太字で、「次のエピソードを執筆」は塗りのボタン。話の行は高さ 50 で、札・題名・「編集」・文字数・最終更新が並ぶ", async ({
+    browser,
+  }) => {
+    const page = await openAsAuthor(browser, PC, editPath);
+    const heading = page.getByRole("heading", { level: 2, name: "章とエピソード" });
+    await expect(heading).toHaveCSS("font-size", "20px");
+    await expect(heading).toHaveCSS("font-weight", "700");
+    const next = page.getByRole("link", { name: "次のエピソードを執筆" });
+    await expect(next).toHaveAttribute("href", `${editPath}/episodes/new`);
+    await expect(next).toHaveCSS("background-color", "rgb(75, 170, 224)");
+    expect((await box(next)).height).toBe(30);
 
     const row = page.getByTestId("episode").first();
+    // 下線 1px を含む
     expect((await box(row)).height).toBe(51);
     const badge = row.getByText("下書き");
     expect(await box(badge)).toMatchObject({ width: 55, height: 16 });
+    await expect(badge).toHaveCSS("font-size", "10px");
     await expect(badge).toHaveCSS("background-color", "rgb(238, 238, 238)");
     await expect(badge).toHaveCSS("color", "rgb(153, 153, 153)");
+    const title = row.getByRole("link", { name: "第1話", exact: true });
+    await expect(title).toHaveAttribute("href", episodePath);
+    await expect(title).toHaveCSS("font-size", "14px");
     const edit = row.getByRole("link", { name: "第1話を編集" });
     await expect(edit).toHaveAttribute("href", episodePath);
     await expect(edit).toHaveText("編集");
     await expect(edit).toHaveCSS("color", "rgb(9, 144, 204)");
-    await expect(edit).toHaveCSS("font-size", "12px");
+    await expect(edit).toHaveCSS("font-size", "11.5px");
+    const characters = row.getByText("0文字");
+    await expect(characters).toHaveCSS("font-size", "11.5px");
+    await expect(characters).toHaveCSS("color", "rgb(102, 102, 102)");
+    await expect(row.getByText(/\d{4}年\d{1,2}月\d{1,2}日 \d{2}:\d{2} 最終更新/)).toHaveCSS("font-size", "11.5px");
   });
 
-  test("新しい作品は「小説設定」の箱の中のフォームで作り、「作品を作る」は塗りのボタン", async ({ browser }) => {
+  test("話の無い作品では「エピソードを執筆」になる", async ({ browser }) => {
+    const page = await openAsAuthor(browser, PC, emptyWorkPath);
+    await expect(page.getByRole("link", { name: "エピソードを執筆", exact: true })).toHaveAttribute(
+      "href",
+      `${emptyWorkPath}/episodes/new`,
+    );
+  });
+
+  test("作品の設定はパンくず「小説 > 作品名 > 編集」と「基本設定とオプション」のタブを持ち、見出しと説明は本家の大きさ", async ({
+    browser,
+  }) => {
+    const page = await openAsAuthor(browser, PC, `${editPath}/edit`);
+    const breadcrumb = page.getByRole("navigation", { name: "パンくずリスト" });
+    await expect(breadcrumb.getByRole("link", { name: "小説" })).toHaveAttribute("href", "/my/works");
+    await expect(breadcrumb.getByRole("link", { name: WORK_TITLE })).toHaveAttribute("href", editPath);
+    const heading = breadcrumb.getByRole("heading", { level: 1, name: "編集" });
+    await expect(heading).toHaveCSS("font-size", "24px");
+    await expect(heading).toHaveCSS("font-weight", "700");
+    const tab = page.getByRole("tab", { name: "基本設定とオプション" });
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+    await expect(tab).toHaveCSS("font-size", "14px");
+    await expect(tab).toHaveCSS("font-weight", "700");
+    expect((await box(tab)).x + (await box(tab)).width).toBeLessThanOrEqual(1246);
+
+    await expect(page.getByRole("radio", { name: "連載中" })).toBeChecked();
+    await expect(page.getByLabel("タイトル")).toHaveValue(WORK_TITLE);
+    await expect(page.getByRole("radio", { name: "SF" })).toBeChecked();
+    const section = page.getByRole("heading", { level: 3, name: "小説情報" });
+    await expect(section).toHaveCSS("font-size", "16.8px");
+    await expect(section).toHaveCSS("font-weight", "700");
+    const item = page.getByRole("heading", { level: 4, name: "キャッチコピー" });
+    await expect(item).toHaveCSS("font-size", "14px");
+    await expect(item).toHaveCSS("font-weight", "700");
+    const description = page.getByText("読者の関心を惹くフレーズを入力できます。35文字まで。");
+    await expect(description).toHaveCSS("font-size", "14px");
+    await expect(description).toHaveCSS("color", "rgb(68, 68, 68)");
+    await expect(page.getByRole("link", { name: "キャンセル" })).toHaveAttribute("href", editPath);
+  });
+
+  test("キャッチコピーの下右に残りの字数、紹介文の下右に字数が出て、上限を超えると赤のマイナスになる", async ({
+    browser,
+  }) => {
+    const page = await openAsAuthor(browser, PC, `${editPath}/edit`);
+    await waitForForm(page, "変更を保存");
+    const remaining = page.getByTestId("catchphrase-remaining");
+    // 「最後の星が消える夜に」は 10 文字
+    await expect(remaining).toHaveText("25");
+    await expect(remaining).toHaveCSS("font-size", "14px");
+    await expect(remaining).toHaveCSS("color", "rgb(153, 153, 153)");
+    await expect(page.getByTestId("introduction-count")).toHaveText("7");
+
+    await page.getByLabel("キャッチコピー").fill("あ".repeat(38));
+    await expect(remaining).toHaveText("-3");
+    await expect(remaining).toHaveCSS("color", "rgb(242, 62, 72)");
+    await page.getByLabel("紹介文").fill("紹介");
+    await expect(page.getByTestId("introduction-count")).toHaveText("2");
+  });
+
+  test("作品の設定はタイトルが空のあいだ「変更を保存」を押せず、横に理由が出る。保存すると作品の管理に出る", async ({
+    browser,
+  }) => {
+    const page = await openAsAuthor(browser, PC, `${editPath}/edit`);
+    await waitForForm(page, "変更を保存");
+    const save = page.getByRole("button", { name: "変更を保存" });
+    await expect(save).toBeEnabled();
+    await expect(save).toHaveCSS("font-size", "15px");
+    await expect(save).toHaveCSS("font-weight", "700");
+    expect((await box(save)).height).toBe(33);
+
+    await page.getByLabel("タイトル").fill(" ");
+    await expect(save).toBeDisabled();
+    await expect(save).toHaveCSS("background-color", "rgb(238, 238, 238)");
+    await expect(save).toHaveCSS("color", "rgb(170, 170, 170)");
+    const reason = page.getByText("小説タイトルの入力が必要です");
+    await expect(reason).toHaveCSS("font-size", "12px");
+    await expect(reason).toHaveCSS("color", "rgb(102, 102, 102)");
+
+    await page.getByLabel("タイトル").fill(WORK_TITLE);
+    await page.getByLabel("キャッチコピー").fill("新しいキャッチコピー");
+    await save.click();
+    await expect(page.getByRole("status")).toHaveText("保存しました");
+    await page.goto(editPath);
+    await expect(page.getByRole("region", { name: "小説設定" }).getByText("新しいキャッチコピー")).toBeVisible();
+
+    await page.goto(`${editPath}/edit`);
+    await waitForForm(page, "変更を保存");
+    await page.getByLabel("キャッチコピー").fill("最後の星が消える夜に");
+    await page.getByRole("button", { name: "変更を保存" }).click();
+    await expect(page.getByRole("status")).toHaveText("保存しました");
+  });
+
+  test("新しい作品はパンくず「小説 > 新しい小説を作成」で、タイトルとジャンルがそろうまで「作品を作る」を押せない", async ({
+    browser,
+  }) => {
     const page = await openAsAuthor(browser, PC, "/my/works/new");
-    const settings = page.getByRole("region", { name: "小説設定" });
-    expect(await box(settings)).toMatchObject({ x: 356, width: 768 });
-    const submit = settings.getByRole("button", { name: "作品を作る" });
+    const breadcrumb = page.getByRole("navigation", { name: "パンくずリスト" });
+    await expect(breadcrumb.getByRole("link", { name: "小説" })).toHaveAttribute("href", "/my/works");
+    await expect(breadcrumb.getByRole("heading", { level: 1, name: "新しい小説を作成" })).toBeVisible();
+    await waitForForm(page, "作品を作る");
+    const submit = page.getByRole("button", { name: "作品を作る" });
+    await expect(submit).toBeDisabled();
+    await expect(page.getByText("小説タイトルの入力とジャンルの選択が必要です")).toBeVisible();
+
+    await page.getByLabel("タイトル").fill("まだ作らない作品");
+    await expect(page.getByText("ジャンルの選択が必要です")).toBeVisible();
+    await expect(submit).toBeDisabled();
+    await page.getByRole("radio", { name: "ホラー" }).check();
+    await expect(submit).toBeEnabled();
     await expect(submit).toHaveCSS("background-color", "rgb(75, 170, 224)");
-    expect((await box(submit)).height).toBe(30);
+    await expect(page.getByRole("link", { name: "キャンセル" })).toHaveAttribute("href", "/my/works");
   });
 
-  test("話の編集は上に高さ 50px の帯を固定し、戻るリンク・題名・「下書き保存」「公開」を並べる", async ({ browser }) => {
+  test("話の編集の上の帯は高さ 50 で、「保存」(57×30、灰色)と「公開」(85×30、塗り)は変更が無くても押せる", async ({
+    browser,
+  }) => {
     const page = await openAsAuthor(browser, PC, episodePath);
     await expect(page.getByRole("banner")).toHaveCount(0);
     const bar = page.getByTestId("editor-bar");
     await expect(bar).toHaveCSS("position", "fixed");
     expect(await box(bar)).toMatchObject({ y: 0, height: 50, width: 1280 });
-    await expect(bar).toHaveCSS("border-bottom", "1px solid rgb(229, 229, 229)");
     await expect(bar.getByRole("link", { name: "作品の管理に戻る" })).toHaveAttribute("href", editPath);
-    await expect(bar.getByText("第1話を編集")).toHaveCSS("font-size", "13px");
+    await expect(bar.getByText("第1話を編集")).toHaveCSS("font-size", "14px");
 
-    const publish = bar.getByRole("button", { name: "公開" });
-    await expect(publish).toHaveCSS("background-color", "rgb(75, 170, 224)");
-    const publishBox = await box(publish);
-    expect(publishBox.height).toBe(30);
-    expect(publishBox.x + publishBox.width).toBe(1280 - 9);
-    const save = bar.getByRole("button", { name: "下書き保存" });
+    await waitForForm(page, "保存");
+    const save = bar.getByRole("button", { name: "保存" });
+    await expect(save).toBeEnabled();
+    expect(await box(save)).toMatchObject({ width: 57, height: 30 });
     await expect(save).toHaveCSS("background-color", "rgb(221, 221, 221)");
-    const saveBox = await box(save);
-    expect(saveBox.height).toBe(30);
-    expect(saveBox.x + saveBox.width).toBeLessThanOrEqual(publishBox.x);
+    await expect(save).toHaveCSS("border", "1px solid rgb(187, 187, 187)");
+    await expect(save).toHaveCSS("border-radius", "3px");
+    await expect(save).toHaveCSS("font-size", "12px");
+    const publish = bar.getByRole("button", { name: "公開", exact: true });
+    await expect(publish).toBeEnabled();
+    const publishBox = await box(publish);
+    expect(publishBox).toMatchObject({ width: 85, height: 30 });
+    expect(publishBox.x + publishBox.width).toBe(1280 - 10);
+    await expect(publish).toHaveCSS("background-color", "rgb(75, 170, 224)");
+    await expect(publish).toHaveCSS("border-radius", "3px");
   });
 
-  test("話の編集の本文の列は幅 665px の中央寄せで、題名は 16px、本文は明朝体", async ({ browser }) => {
+  test("話の編集の本文の列は「作品名 ▸ N話目」12px #999、題名の欄 24.5px、本文 17.5px 行 1.8 の明朝体", async ({
+    browser,
+  }) => {
     const page = await openAsAuthor(browser, PC, episodePath);
+    const meta = page.getByTestId("episode-meta");
+    await expect(meta).toContainText(`${WORK_TITLE}▸1話目`);
+    await expect(meta).toHaveCSS("font-size", "12px");
+    await expect(meta).toHaveCSS("color", "rgb(153, 153, 153)");
+    await expect(page.getByLabel("タイトル", { exact: true })).toHaveCSS("font-size", "24.5px");
     const body = page.getByLabel("本文");
-    // (1280 - 665) / 2
-    expect(await box(body)).toMatchObject({ x: 307.5, width: 665 });
+    await expect(body).toHaveCSS("font-size", "17.5px");
+    await expect(body).toHaveCSS("line-height", "31.5px");
     expect(await style(body, "font-family")).toMatch(/^游明朝/);
-    await expect(page.getByLabel("タイトル", { exact: true })).toHaveCSS("font-size", "16px");
+  });
+
+  test("新しい話の画面は開いただけでは話を作らず、題名も本文も空のあいだは「保存」「公開」を押せない", async ({
+    browser,
+  }) => {
+    const page = await openAsAuthor(browser, PC, `${editPath}/episodes/new`);
+    const bar = page.getByTestId("editor-bar");
+    await expect(bar.getByText("新しいエピソードを作成")).toBeVisible();
+    await expect(page.getByTestId("episode-meta")).toContainText(`${WORK_TITLE}▸2話目`);
+    await waitForForm(page, "保存");
+    const save = bar.getByRole("button", { name: "保存" });
+    const publish = bar.getByRole("button", { name: "公開", exact: true });
+    await expect(save).toBeDisabled();
+    await expect(publish).toBeDisabled();
+    await expect(save).toHaveCSS("color", "rgb(170, 170, 170)");
+
+    await page.getByLabel("本文").fill("本文だけ");
+    await expect(save).toBeEnabled();
+    await expect(publish).toBeEnabled();
+    await page.getByLabel("本文").fill("");
+    await expect(save).toBeDisabled();
+
+    await page.goto(editPath);
+    await expect(page.getByTestId("episode")).toHaveCount(1);
+  });
+
+  test("新しい話の画面で題名が空のまま保存すると、話を作らず題名の欄の下にエラーが出て、本文が残る", async ({
+    browser,
+  }) => {
+    const page = await openAsAuthor(browser, PC, `${editPath}/episodes/new`);
+    await waitForForm(page, "保存");
+    await page.getByLabel("本文").fill("題名の無い本文");
+    await page.getByRole("button", { name: "保存" }).click();
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText("タイトルを入力してください");
+    await expect(page).toHaveURL(`${editPath}/episodes/new`);
+    await expect(page.getByLabel("本文")).toHaveValue("題名の無い本文");
+  });
+
+  test("新しい話の画面で本文が空のまま公開すると、話は下書きで作られ、話の編集に公開できなかったことが出る", async ({
+    browser,
+  }) => {
+    const page = await openAsAuthor(browser, PC, `${editPath}/episodes/new`);
+    await waitForForm(page, "保存");
+    await page.getByLabel("タイトル").fill("本文の無い話");
+    await page.getByRole("button", { name: "公開", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${editPath}/episodes/[0-9a-f-]{36}\\?publish=failed$`));
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText("話を下書きで保存しましたが、公開できませんでした");
+    await expect(page.getByTestId("episode-status")).toHaveText("下書き");
   });
 
   test("入力欄の下のエラーは、新しい作品と話の編集で同じ見た目になる", async ({ browser }) => {
     const newWork = await openAsAuthor(browser, PC, "/my/works/new");
     await waitForForm(newWork, "作品を作る");
+    await newWork.getByLabel("タイトル").fill("エラーを確かめる作品");
+    await newWork.getByLabel("紹介文").fill("あらすじの本文");
+    await newWork.getByRole("radio", { name: "SF" }).check();
+    await newWork.getByLabel("キャッチコピー").fill("あ".repeat(36));
     await newWork.getByRole("button", { name: "作品を作る" }).click();
     const workError = newWork.getByRole("main").getByRole("alert").first();
     await expect(workError).toBeVisible();
 
     const editor = await openAsAuthor(browser, PC, episodePath);
-    await waitForForm(editor, "下書き保存");
+    await waitForForm(editor, "保存");
     await editor.getByLabel("タイトル", { exact: true }).fill("");
-    await editor.getByRole("button", { name: "下書き保存" }).click();
+    await editor.getByRole("button", { name: "保存" }).click();
     const episodeError = editor.getByRole("main").getByRole("alert");
     await expect(episodeError).toHaveText("タイトルを入力してください");
 
@@ -286,8 +697,8 @@ test.describe("PC の幅(1280px)", () => {
 
 test.describe("スマホの幅(390px)", () => {
   test("ワークスペースの画面に、1 段目 34px と 2 段目のナビ 44px の帯が出て、サイドバーは出ない", async ({ browser }) => {
-    for (const path of ["/my", "/my/works", "/my/works/new", "EDIT"]) {
-      const page = await openAsAuthor(browser, SP, path === "EDIT" ? editPath : path);
+    for (const path of ["/my", "/my/works", "/my/works/new", "EDIT", "SETTINGS"]) {
+      const page = await openAsAuthor(browser, SP, workspacePath(path));
       const banner = page.getByRole("banner");
       expect(await box(banner)).toMatchObject({ x: 0, y: 0, width: 390, height: 79 });
       await expect(page.getByTestId("workspace-page-name")).toBeHidden();
@@ -359,32 +770,70 @@ test.describe("スマホの幅(390px)", () => {
     await expect(all).toHaveCSS("font-size", "13px");
   });
 
-  test("作品の一覧は幅いっぱいで、行は高さ 70px、「新しい作品を書く」は右端から 6px", async ({ browser }) => {
+  test("作品の一覧は見出しを出さず、「新しい小説を作成」は灰色で右から 10、行は札 55×16・作品名 14px・右端に開閉", async ({
+    browser,
+  }) => {
     const page = await openAsAuthor(browser, SP, "/my/works");
-    expect(await box(page.getByTestId("my-work").first())).toMatchObject({ x: 0, width: 390, height: 70 });
-    const create = await box(page.getByRole("link", { name: "新しい作品を書く" }));
-    expect(create.x + create.width).toBe(390 - 6);
+    // 見出しは場所を取らないので、絞り込みの帯は上の 2 段(79)の下 1px から始まる
+    const filter = page.getByRole("button", { name: "全ての小説" });
+    await expect(filter).toHaveCSS("font-size", "12px");
+    expect((await box(filter)).y).toBe(94);
+
+    const create = page.getByRole("link", { name: "新しい小説を作成" });
+    await expect(create).toHaveCSS("background-color", "rgb(221, 221, 221)");
+    await expect(create).toHaveCSS("border", "1px solid rgb(187, 187, 187)");
+    await expect(create).toHaveCSS("color", "rgb(34, 34, 34)");
+    const createBox = await box(create);
+    expect(createBox).toMatchObject({ y: 90, height: 30 });
+    expect(createBox.x + createBox.width).toBe(390 - 10);
+
+    const row = page.getByTestId("my-work").filter({ hasText: WORK_TITLE });
+    const rowBox = await box(row);
+    expect(rowBox).toMatchObject({ x: 0, width: 390, height: 71 });
+    expect(await box(row.getByText("未公開", { exact: true }))).toMatchObject({ x: 14, width: 55, height: 16 });
+    const title = row.getByRole("link", { name: WORK_TITLE });
+    await expect(title).toHaveCSS("font-size", "14px");
+    expect((await box(title)).x).toBe(83);
+    const toggle = await box(row.getByRole("button", { name: "エピソードを表示" }));
+    expect(toggle).toMatchObject({ width: 44, height: 45 });
+    expect(toggle.x + toggle.width).toBe(390);
+    await expect(row.getByRole("link", { name: "エピソードを書く" })).toBeHidden();
   });
 
-  test("作品の管理の中身は左右 12px の余白に入る", async ({ browser }) => {
+  test("作品の管理のパンくずは 15px で、箱は横に並んで横スクロールする", async ({ browser }) => {
     const page = await openAsAuthor(browser, SP, editPath);
-    expect(await box(page.getByRole("region", { name: "小説設定" }))).toMatchObject({ x: 12, width: 390 - 24 });
+    await expect(
+      page.getByRole("navigation", { name: "パンくずリスト" }).getByRole("link", { name: "小説" }),
+    ).toHaveCSS("font-size", "15px");
+    const info = await box(page.getByRole("region", { name: "小説情報" }));
+    const settings = await box(page.getByRole("region", { name: "小説設定" }));
+    expect(settings.y).toBe(info.y);
+    expect(settings.x).toBeGreaterThan(info.x + info.width);
+    await expect(page.getByRole("heading", { level: 2, name: "章とエピソード" })).toHaveCSS("font-size", "15px");
   });
 
-  test("話の編集の帯には題名を出さず、本文の列は左右 16px の余白に入る", async ({ browser }) => {
+  test("話の編集の帯には題名を出さず、題名と本文の欄は幅いっぱい", async ({ browser }) => {
     const page = await openAsAuthor(browser, SP, episodePath);
     const bar = page.getByTestId("editor-bar");
     expect(await box(bar)).toMatchObject({ y: 0, height: 50, width: 390 });
     await expect(bar.getByText("第1話を編集")).toBeHidden();
-    expect(await box(page.getByLabel("本文"))).toMatchObject({ x: 16, width: 390 - 32 });
+    const publish = await box(bar.getByRole("button", { name: "公開", exact: true }));
+    expect(publish.x + publish.width).toBe(390 - 10);
+    await expect(page.getByTestId("episode-meta")).toHaveCSS("font-size", "11px");
+    const title = page.getByLabel("タイトル", { exact: true });
+    expect(await box(title)).toMatchObject({ x: 0, width: 390 });
+    await expect(title).toHaveCSS("font-size", "16.25px");
+    const body = page.getByLabel("本文");
+    expect(await box(body)).toMatchObject({ x: 0, width: 390 });
+    await expect(body).toHaveCSS("font-size", "16px");
   });
 });
 
 test("話の編集の「非公開に戻す」は、題名と本文を送らない", async ({ browser }) => {
   const page = await openAsAuthor(browser, PC, episodePath);
-  await waitForForm(page, "下書き保存");
+  await waitForForm(page, "保存");
   await page.getByLabel("本文").fill("非公開に戻すときには送らない本文");
-  await page.getByRole("button", { name: "公開" }).click();
+  await page.getByRole("button", { name: "公開", exact: true }).click();
   await expect(page.getByTestId("episode-status")).toHaveText("公開中");
 
   const request = page.waitForRequest((r) => r.method() === "POST" && new URL(r.url()).pathname === episodePath);

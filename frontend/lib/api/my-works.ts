@@ -7,14 +7,22 @@ import type { components, operations } from "./schema";
 
 type WorkResource = components["schemas"]["WorkResource"];
 
+type EpisodeStatus = components["schemas"]["EpisodeStatus"];
+
+type MyWorkEpisodeHeadline = { id: string; title: string; status: EpisodeStatus; updatedAt: string };
+
 export type MyWorkSummary = {
   id: string;
   title: string;
+  status: WorkResource["status"];
   published: boolean;
   publishedEpisodeCount: number;
   draftEpisodeCount: number;
+  createdAt: string;
   // 作品の更新日時と、その作品の話の更新日時のうち最も新しいもの(ISO 8601)
   updatedAt: string;
+  // 作品の管理の話の一覧と同じ順
+  episodes: MyWorkEpisodeHeadline[];
 };
 
 export type MyWork = {
@@ -26,9 +34,16 @@ export type MyWork = {
   status: WorkResource["status"];
   ratingFlags: WorkResource["rating_flags"];
   tags: string[];
+  publishedEpisodeCount: number;
+  draftEpisodeCount: number;
+  publishedCharacterCount: number;
+  totalCharacterCount: number;
+  updatedAt: string;
+  publishedAt: string | null;
 };
 
 type WorkResponse = { data: WorkResource };
+type MyWorkResponse = operations["myWorks.showWork"]["responses"][200]["content"]["application/json"];
 
 export async function listMyWorks(): Promise<MyWorkSummary[]> {
   const body = await getMine<operations["myWorks.listWorks"]["responses"][200]["content"]["application/json"]>(
@@ -39,17 +54,25 @@ export async function listMyWorks(): Promise<MyWorkSummary[]> {
   return body.data.map((work) => ({
     id: work.id,
     title: work.title,
+    status: work.status,
     published: work.published_at !== null,
     publishedEpisodeCount: work.published_episode_count,
     draftEpisodeCount: work.draft_episode_count,
+    createdAt: work.created_at,
     updatedAt: work.updated_at,
+    episodes: work.episodes.map((episode) => ({
+      id: episode.id,
+      title: episode.title,
+      status: episode.status,
+      updatedAt: episode.updated_at,
+    })),
   }));
 }
 
 // 作品の管理は右上の帯の作品名と本文の両方で呼ぶ。getCurrentUser と同じ理由で cache() で 1 回にまとめる
 export const getMyWork = cache(async (workId: string): Promise<MyWork | null> => {
   if (!isUuid(workId)) return null;
-  const body = await getMine<WorkResponse>(`/my/works/${workId}`);
+  const body = await getMine<MyWorkResponse>(`/my/works/${workId}`);
   if (!body) return null;
   const { data } = body;
   return {
@@ -61,6 +84,12 @@ export const getMyWork = cache(async (workId: string): Promise<MyWork | null> =>
     status: data.status,
     ratingFlags: data.rating_flags,
     tags: data.tags,
+    publishedEpisodeCount: data.published_episode_count,
+    draftEpisodeCount: data.draft_episode_count,
+    publishedCharacterCount: data.published_character_count,
+    totalCharacterCount: data.total_character_count,
+    updatedAt: data.updated_at,
+    publishedAt: data.published_at,
   };
 });
 

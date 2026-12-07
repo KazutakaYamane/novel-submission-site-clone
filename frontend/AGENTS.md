@@ -22,6 +22,7 @@ Node runs in the container: `docker compose exec web <cmd>`
 ## Role
 
 - MUST [decision] Render UI and relay requests to Laravel. Do not re-implement business validation or authorization; Laravel returns 422/403/404 and the UI shows them.
+  - Exception: input guidance while typing (disabling the submit button, showing the remaining character count) may be computed in the UI. Laravel stays the source of truth: when the UI check and Laravel disagree, show Laravel's 422 under the field.
 - MUST [decision] Only the Next.js server calls Laravel, at `INTERNAL_API_URL` (Service Connect). The browser talks only to Next.js; Laravel is not reachable from the internet.
 
 ## Directory layout

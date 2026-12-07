@@ -47,7 +47,7 @@ describe("MyWorks", () => {
       (url: string) => new Promise<Response>((resolve) => pending.push(() => resolve(responses[url]()))),
     );
 
-    const rendered = MyWorks();
+    const rendered = MyWorks({ searchParams: Promise.resolve({}) });
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(fetchMock.mock.calls.map(([url]) => url).sort()).toEqual([
       "http://nginx:8080/api/me",
@@ -61,11 +61,11 @@ describe("MyWorks", () => {
   it("cookie が無ければ /login へリダイレクトする", async () => {
     request.cookies = new Map();
     fetchMock.mockResolvedValue(Response.json({ message: "Unauthenticated." }, { status: 401 }));
-    await expect(MyWorks()).rejects.toThrow("REDIRECT:/login");
+    await expect(MyWorks({ searchParams: Promise.resolve({}) })).rejects.toThrow("REDIRECT:/login");
   });
 
   it("期限切れの cookie なら /session-expired へリダイレクトする", async () => {
     fetchMock.mockResolvedValue(Response.json({ message: "Unauthenticated." }, { status: 401 }));
-    await expect(MyWorks()).rejects.toThrow("REDIRECT:/session-expired");
+    await expect(MyWorks({ searchParams: Promise.resolve({}) })).rejects.toThrow("REDIRECT:/session-expired");
   });
 });

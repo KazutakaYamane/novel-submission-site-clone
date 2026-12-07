@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { createWork, startDemoAuthor, notFoundHeading, waitForForm } from "./helpers";
+import { createDraftEpisode, createWork, startDemoAuthor, notFoundHeading, waitForForm } from "./helpers";
 
 // browser.newContext() で作ったコンテキストは Playwright が閉じないので、テストごとに閉じる
 const openedContexts: BrowserContext[] = [];
@@ -22,17 +22,12 @@ test("作品を作って話を書き、公開するとゲストに見え、非�
   await page.goto("/my/works");
   await expect(page.getByTestId("my-work").filter({ hasText: "星を継ぐ者たち" })).toContainText("未公開");
 
-  await page.goto(editPath);
-  await waitForForm(page, "話を追加");
-  await page.getByLabel("話のタイトル").fill("第1話 はじまり");
-  await page.getByRole("button", { name: "話を追加" }).click();
-  await expect(page).toHaveURL(new RegExp(`/my/works/${workId}/episodes/[0-9a-f-]{36}$`));
-  const episodeId = new URL(page.url()).pathname.split("/").at(-1);
+  const episodeId = (await createDraftEpisode(page, editPath, "第1話 はじまり")).split("/").at(-1);
   const publicPath = `/works/${workId}/episodes/${episodeId}`;
 
-  await waitForForm(page, "下書き保存");
+  await waitForForm(page, "保存");
   await page.getByLabel("本文").fill("本文の一行目\n本文の二行目");
-  await page.getByRole("button", { name: "下書き保存" }).click();
+  await page.getByRole("button", { name: "保存" }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await expect(page.getByTestId("episode-status")).toHaveText("下書き");
 
@@ -40,7 +35,7 @@ test("作品を作って話を書き、公開するとゲストに見え、非�
   await guest.goto(publicPath);
   await expect(notFoundHeading(guest)).toBeVisible();
 
-  await page.getByRole("button", { name: "公開" }).click();
+  await page.getByRole("button", { name: "公開", exact: true }).click();
   await expect(page.getByTestId("episode-status")).toHaveText("公開中");
   await expect(page.getByRole("link", { name: "公開ページを見る" })).toHaveAttribute("href", publicPath);
 
@@ -77,18 +72,13 @@ test("本文のルビと傍点が、ゲストの話ページでルビと傍点�
   await startDemoAuthor(page);
   const editPath = await createWork(page, "記法を確かめる作品");
   const workId = editPath.split("/").at(-1);
-  await page.goto(editPath);
-  await waitForForm(page, "話を追加");
-  await page.getByLabel("話のタイトル").fill("第1話");
-  await page.getByRole("button", { name: "話を追加" }).click();
-  await expect(page).toHaveURL(new RegExp(`/my/works/${workId}/episodes/[0-9a-f-]{36}$`));
-  const episodeId = new URL(page.url()).pathname.split("/").at(-1);
+  const episodeId = (await createDraftEpisode(page, editPath, "第1話")).split("/").at(-1);
 
-  await waitForForm(page, "下書き保存");
+  await waitForForm(page, "保存");
   await page.getByLabel("本文").fill("｜ロンドン《倫敦》の《《霧》》");
-  await page.getByRole("button", { name: "下書き保存" }).click();
+  await page.getByRole("button", { name: "保存" }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
-  await page.getByRole("button", { name: "公開" }).click();
+  await page.getByRole("button", { name: "公開", exact: true }).click();
   await expect(page.getByTestId("episode-status")).toHaveText("公開中");
 
   const guest = await openAsGuest(browser);
@@ -108,19 +98,16 @@ test("本文のルビと傍点が、ゲストの話ページでルビと傍点�
 test("エディタの完了の表示は直前の操作のものだけを出し、入力を始めると消える", async ({ page }) => {
   await startDemoAuthor(page);
   const editPath = await createWork(page, "表示を確かめる作品");
-  await page.goto(editPath);
-  await waitForForm(page, "話を追加");
-  await page.getByLabel("話のタイトル").fill("第1話");
-  await page.getByRole("button", { name: "話を追加" }).click();
-  await waitForForm(page, "下書き保存");
+  await createDraftEpisode(page, editPath, "第1話");
+  await waitForForm(page, "保存");
 
   await page.getByLabel("本文").fill("本文");
-  await page.getByRole("button", { name: "下書き保存" }).click();
+  await page.getByRole("button", { name: "保存" }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await page.getByLabel("本文").pressSequentially("を足す");
   await expect(page.getByRole("status")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "公開" }).click();
+  await page.getByRole("button", { name: "公開", exact: true }).click();
   await expect(page.getByTestId("episode-status")).toHaveText("公開中");
   await expect(page.getByRole("status")).toHaveText("公開しました");
 
@@ -129,15 +116,17 @@ test("エディタの完了の表示は直前の操作のものだけを出し�
   await expect(page.getByRole("status")).toHaveText("非公開に戻しました");
 });
 
-test("タイトルが空のまま作品を作ろうとすると、タイトルの欄にエラーが出る", async ({ page }) => {
+test("キャッチコピーが長すぎるまま作品を作ろうとすると、キャッチコピーの欄にエラーが出る", async ({ page }) => {
   await startDemoAuthor(page);
   await page.goto("/my/works/new");
   await waitForForm(page, "作品を作る");
-  await page.getByLabel("あらすじ").fill("あらすじの本文");
-  await page.getByLabel("ジャンル").selectOption("sf");
+  await page.getByLabel("タイトル").fill("作れない作品");
+  await page.getByLabel("紹介文").fill("あらすじの本文");
+  await page.getByRole("radio", { name: "SF" }).check();
+  await page.getByLabel("キャッチコピー").fill("あ".repeat(36));
   await page.getByRole("button", { name: "作品を作る" }).click();
 
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText("タイトルを入力してください");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("キャッチコピーは35文字以内で入力してください");
   await expect(page).toHaveURL("/my/works/new");
 });
 
@@ -145,48 +134,52 @@ test("作品フォームで 422 が返っても、入力した値が残る", asy
   await startDemoAuthor(page);
   await page.goto("/my/works/new");
   await waitForForm(page, "作品を作る");
-  await page.getByLabel("キャッチコピー").fill("残したいキャッチコピー");
-  await page.getByLabel("あらすじ").fill("残したいあらすじ");
-  await page.getByLabel("ジャンル").selectOption("sf");
+  const catchphrase = "長すぎて残したいキャッチコピー".repeat(3);
+  await page.getByLabel("タイトル").fill("残したいタイトル");
+  await page.getByRole("radio", { name: "完結済" }).check();
+  await page.getByLabel("キャッチコピー").fill(catchphrase);
+  await page.getByLabel("紹介文").fill("残したいあらすじ");
+  await page.getByRole("radio", { name: "SF" }).check();
   await page.getByLabel("タグ").fill("宇宙、群像劇");
-  await page.getByLabel("暴力描写有り").check();
+  await page.getByRole("checkbox", { name: "暴力描写有り" }).check();
   await page.getByRole("button", { name: "作品を作る" }).click();
 
-  await expect(page.getByRole("main").getByRole("alert")).toHaveText("タイトルを入力してください");
-  await expect(page.getByLabel("キャッチコピー")).toHaveValue("残したいキャッチコピー");
-  await expect(page.getByLabel("あらすじ")).toHaveValue("残したいあらすじ");
-  await expect(page.getByLabel("ジャンル")).toHaveValue("sf");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("キャッチコピーは35文字以内で入力してください");
+  await expect(page.getByLabel("タイトル")).toHaveValue("残したいタイトル");
+  await expect(page.getByRole("radio", { name: "完結済" })).toBeChecked();
+  await expect(page.getByLabel("キャッチコピー")).toHaveValue(catchphrase);
+  await expect(page.getByLabel("紹介文")).toHaveValue("残したいあらすじ");
+  await expect(page.getByRole("radio", { name: "SF" })).toBeChecked();
   await expect(page.getByLabel("タグ")).toHaveValue("宇宙、群像劇");
-  await expect(page.getByLabel("暴力描写有り")).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "暴力描写有り" })).toBeChecked();
 });
 
 test("エディタで 422 が返っても、書いた本文が残る", async ({ page }) => {
   await startDemoAuthor(page);
   const editPath = await createWork(page, "本文を残す作品");
-  await page.goto(editPath);
-  await waitForForm(page, "話を追加");
-  await page.getByLabel("話のタイトル").fill("第1話");
-  await page.getByRole("button", { name: "話を追加" }).click();
-  await waitForForm(page, "下書き保存");
+  await createDraftEpisode(page, editPath, "第1話");
+  await waitForForm(page, "保存");
 
   await page.getByLabel("タイトル", { exact: true }).fill("");
   await page.getByLabel("本文").fill("保存できなかった本文");
-  await page.getByRole("button", { name: "下書き保存" }).click();
+  await page.getByRole("button", { name: "保存" }).click();
 
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("タイトルを入力してください");
   await expect(page.getByLabel("本文")).toHaveValue("保存できなかった本文");
   await expect(page.getByLabel("タイトル", { exact: true })).toHaveValue("");
 });
 
-test("他人の作品・存在しない作品の編集画面は 404 になる", async ({ page, browser }) => {
+test("他人の作品・存在しない作品の作品の管理・作品の設定・新しい話の画面は 404 になる", async ({ page, browser }) => {
   await startDemoAuthor(page);
   const editPath = await createWork(page, "他人には見せない作品");
+  const missingPath = "/my/works/0192f0a0-0000-7000-8000-000000000000";
 
   const other = await openAsGuest(browser);
   await startDemoAuthor(other);
-  await other.goto(editPath);
-  await expect(notFoundHeading(other)).toBeVisible();
-
-  await page.goto("/my/works/0192f0a0-0000-7000-8000-000000000000");
-  await expect(notFoundHeading(page)).toBeVisible();
+  for (const suffix of ["", "/edit", "/episodes/new"]) {
+    await other.goto(`${editPath}${suffix}`);
+    await expect(notFoundHeading(other)).toBeVisible();
+    await page.goto(`${missingPath}${suffix}`);
+    await expect(notFoundHeading(page)).toBeVisible();
+  }
 });

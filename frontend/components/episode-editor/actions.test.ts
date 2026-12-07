@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { saveEpisodeAction, unpublishEpisodeAction } from "./actions";
+import { createEpisodeAction, saveEpisodeAction, unpublishEpisodeAction } from "./actions";
 
 const request = vi.hoisted(() => ({
   cookies: new Map<string, string>(),
@@ -167,6 +167,82 @@ describe("unpublishEpisodeAction", () => {
     ["episodeId が無い", { workId: WORK_ID }],
   ])("%s なら Laravel を呼ばずにエラーを返す", async (_, values) => {
     await expect(unpublishEpisodeAction(idle, form(values))).resolves.toEqual({
+      status: "error",
+      message: "不正なリクエストです",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("createEpisodeAction", () => {
+  const EPISODES_URL = `http://nginx:8080/api/my/works/${WORK_ID}/episodes`;
+  const newFields = { workId: WORK_ID, title: "第1話", body: "本文", intent: "save" };
+  const created = () => Response.json({ data: { id: EPISODE_ID } }, { status: 201 });
+
+  it("保存は題名と本文で話を作り、作った話の編集へ移る", async () => {
+    fetchMock.mockResolvedValue(created());
+
+    await expect(createEpisodeAction(idle, form(newFields))).rejects.toThrow(
+      `REDIRECT:/my/works/${WORK_ID}/episodes/${EPISODE_ID}`,
+    );
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(EPISODES_URL);
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toEqual({ title: "第1話", body: "本文" });
+  });
+
+  it("公開は話を作ってから publish を呼び、作った話の編集へ移る", async () => {
+    fetchMock.mockResolvedValueOnce(created()).mockResolvedValueOnce(ok());
+
+    await expect(createEpisodeAction(idle, form({ ...newFields, intent: "publish" }))).rejects.toThrow(
+      `REDIRECT:/my/works/${WORK_ID}/episodes/${EPISODE_ID}`,
+    );
+    expect(fetchMock.mock.calls.map(([url, init]) => [url, init.method])).toEqual([
+      [EPISODES_URL, "POST"],
+      [`${EPISODE_URL}/publish`, "POST"],
+    ]);
+  });
+
+  it("公開が失敗しても話はできているので、作った話の編集へ公開の失敗を付けて移る", async () => {
+    fetchMock
+      .mockResolvedValueOnce(created())
+      .mockResolvedValueOnce(
+        Response.json({ message: "x", errors: { body: ["本文が空の話は公開できません。"] } }, { status: 422 }),
+      );
+
+    await expect(createEpisodeAction(idle, form({ ...newFields, body: "", intent: "publish" }))).rejects.toThrow(
+      `REDIRECT:/my/works/${WORK_ID}/episodes/${EPISODE_ID}?publish=failed`,
+    );
+  });
+
+  it("作成が 422 なら話を作らず、errors を返す", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ message: "x", errors: { title: ["タイトルを入力してください"] } }, { status: 422 }),
+    );
+
+    await expect(createEpisodeAction(idle, form({ ...newFields, title: "" }))).resolves.toEqual({
+      status: "error",
+      fieldErrors: { title: ["タイトルを入力してください"] },
+    });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it.each([403, 404])("%i なら見つからないエラーを返す", async (status) => {
+    fetchMock.mockResolvedValue(Response.json({ message: "x" }, { status }));
+    await expect(createEpisodeAction(idle, form(newFields))).resolves.toEqual({
+      status: "error",
+      message: "作品または話が見つかりません",
+    });
+  });
+
+  it.each([
+    ["workId が UUID でない", { ...newFields, workId: "x" }],
+    ["title が長すぎる", { ...newFields, title: "あ".repeat(1001) }],
+    ["body が長すぎる", { ...newFields, body: "a".repeat(6_990_475) }],
+    ["intent が想定外", { ...newFields, intent: "unpublish" }],
+  ])("%s なら Laravel を呼ばずにエラーを返す", async (_, values) => {
+    await expect(createEpisodeAction(idle, form(values))).resolves.toEqual({
       status: "error",
       message: "不正なリクエストです",
     });

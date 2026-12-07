@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { parseWorkForm, splitTags } from "./work-form";
+import {
+  characterLength,
+  parseWorkForm,
+  remainingCatchphraseLength,
+  splitTags,
+  workSubmitBlocker,
+} from "./work-form";
 
 describe("splitTags", () => {
   it("読点・カンマ・改行で分ける", () => {
@@ -63,6 +69,13 @@ describe("parseWorkForm", () => {
     expect(parsed.ok && parsed.input).not.toHaveProperty("genre");
   });
 
+  it("ジャンルを選んでいない(ラジオボタンの値が届かない)なら送らず、Laravel の 422 に任せる", () => {
+    const withoutGenre = Object.fromEntries(Object.entries(valid).filter(([k]) => k !== "genre"));
+    const parsed = parseWorkForm(form(withoutGenre));
+    expect(parsed.ok).toBe(true);
+    expect(parsed.ok && parsed.input).not.toHaveProperty("genre");
+  });
+
   it("空のタイトル・あらすじはそのまま送り、Laravel の 422 に任せる", () => {
     expect(parseWorkForm(form({ ...valid, title: "", introduction: "" }))).toMatchObject({
       ok: true,
@@ -109,5 +122,43 @@ describe("parseWorkForm", () => {
       ok: false,
       state: { status: "error", message: "不正なリクエストです" },
     });
+  });
+});
+
+describe("workSubmitBlocker", () => {
+  it("タイトルとジャンルがあれば null を返す", () => {
+    expect(workSubmitBlocker({ title: "星を継ぐ者たち", genre: "sf" })).toBeNull();
+  });
+
+  it("どちらも無ければ、本家と同じ文言を返す", () => {
+    expect(workSubmitBlocker({ title: "", genre: "" })).toBe("小説タイトルの入力とジャンルの選択が必要です");
+  });
+
+  it("空白だけのタイトルは、入力していないものとして扱う", () => {
+    expect(workSubmitBlocker({ title: " 　", genre: "sf" })).toBe("小説タイトルの入力が必要です");
+  });
+
+  it("ジャンルだけが無ければ、ジャンルの選択を求める", () => {
+    expect(workSubmitBlocker({ title: "星を継ぐ者たち", genre: "" })).toBe("ジャンルの選択が必要です");
+  });
+});
+
+describe("remainingCatchphraseLength", () => {
+  it("35 文字から入力した文字数を引く", () => {
+    expect(remainingCatchphraseLength("最後の星が消える夜に")).toBe(25);
+  });
+
+  it("上限を超えるとマイナスになる", () => {
+    expect(remainingCatchphraseLength("あ".repeat(38))).toBe(-3);
+  });
+
+  it("サロゲートペアの文字は、Laravel と同じく 1 文字と数える", () => {
+    expect(remainingCatchphraseLength("𠮷".repeat(35))).toBe(0);
+  });
+});
+
+describe("characterLength", () => {
+  it("サロゲートペアの文字を 1 文字と数える", () => {
+    expect(characterLength("𠮷野家")).toBe(3);
   });
 });

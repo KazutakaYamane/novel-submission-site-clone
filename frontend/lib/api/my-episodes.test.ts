@@ -98,6 +98,7 @@ describe("getMyEpisode", () => {
       title: "第1話",
       body: "本文",
       status: "published",
+      position: 1,
       publicPath: `/works/${WORK_ID}/episodes/${EPISODE_ID}`,
     });
     expect(fetchMock.mock.calls[0][0]).toBe(`${BASE}/${EPISODE_ID}`);
@@ -120,21 +121,24 @@ describe("getMyEpisode", () => {
 });
 
 describe("createEpisode", () => {
-  it("POST で話を作り、ID を返す", async () => {
+  it("POST で題名と本文を送って話を作り、ID を返す", async () => {
     fetchMock.mockResolvedValue(Response.json({ data: { ...episodeResource, status: "draft" } }, { status: 201 }));
 
-    await expect(createEpisode(WORK_ID, { title: "第1話" })).resolves.toEqual({ ok: true, data: { id: EPISODE_ID } });
+    await expect(createEpisode(WORK_ID, { title: "第1話", body: "書き始めの本文" })).resolves.toEqual({
+      ok: true,
+      data: { id: EPISODE_ID },
+    });
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(BASE);
     expect(init.method).toBe("POST");
-    expect(JSON.parse(init.body)).toEqual({ title: "第1話" });
+    expect(JSON.parse(init.body)).toEqual({ title: "第1話", body: "書き始めの本文" });
   });
 
   it("422 の errors を返す", async () => {
     fetchMock.mockResolvedValue(
       Response.json({ message: "x", errors: { title: ["タイトルを入力してください"] } }, { status: 422 }),
     );
-    await expect(createEpisode(WORK_ID, { title: "" })).resolves.toEqual({
+    await expect(createEpisode(WORK_ID, { title: "", body: "" })).resolves.toEqual({
       ok: false,
       reason: "invalid",
       fieldErrors: { title: ["タイトルを入力してください"] },
@@ -192,5 +196,34 @@ describe("publishEpisode / unpublishEpisode", () => {
   it("401 なら unauthenticated を返す", async () => {
     fetchMock.mockResolvedValue(Response.json({ message: "Unauthenticated." }, { status: 401 }));
     await expect(unpublishEpisode(WORK_ID, EPISODE_ID)).resolves.toEqual({ ok: false, reason: "unauthenticated" });
+  });
+});
+
+describe("作品の管理の話の行とエディタの「N話目」", () => {
+  it("listMyEpisodes は文字数と最終更新日時も返す", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({
+        data: [
+          {
+            id: EPISODE_ID,
+            title: "第1話",
+            character_count: 26,
+            position: 1,
+            status: "draft",
+            published_at: null,
+            updated_at: "2026-11-17T13:27:00+00:00",
+          },
+        ],
+      }),
+    );
+
+    await expect(listMyEpisodes(WORK_ID)).resolves.toMatchObject([
+      { id: EPISODE_ID, characterCount: 26, updatedAt: "2026-11-17T13:27:00+00:00" },
+    ]);
+  });
+
+  it("getMyEpisode は作品の中での位置を返す", async () => {
+    fetchMock.mockResolvedValue(Response.json({ data: { ...episodeResource, position: 3 } }));
+    await expect(getMyEpisode(WORK_ID, EPISODE_ID)).resolves.toMatchObject({ position: 3 });
   });
 });

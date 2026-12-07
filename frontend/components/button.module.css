@@ -1,25 +1,31 @@
-/* 本家のワークスペースの「次のエピソードを執筆」(塗り)と「章と並び順を編集」(灰色): 高さ 30px、枠 1px、約 13px の太字 */
+/* 本家のワークスペースの塗り(「新しい小説を作成」「次のエピソードを執筆」「公開に進む」)と灰色(「保存」)のボタン: 高さ 30、枠 1px、角丸 3px、12px の太字 */
 .button {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  height: 30px;
   padding: 0 var(--space-1s);
   border: 1px solid;
-  border-radius: var(--radius-workspace);
-  font-size: var(--font-size-13);
+  border-radius: var(--radius-button);
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.button:disabled {
-  cursor: default;
+.medium {
+  height: 30px;
+  font-size: var(--font-size-12);
 }
 
-.primary {
+/* 本家の作品の設定の「変更を保存」: 高さ 33、15px */
+.large {
+  height: 33px;
+  font-size: var(--font-size-15);
+}
+
+.primary,
+.primaryOnWide {
   border-color: var(--color-primary-dark);
   background: var(--color-primary);
   color: var(--color-white);
@@ -29,4 +35,20 @@
   border-color: var(--color-border-button);
   background: var(--color-bg-button-gray);
   color: var(--color-text);
+}
+
+/* 本家: 押せないボタンは塗りも灰色も、背景 #EEE・枠 #DDD・文字 #AAA */
+.button:disabled {
+  border-color: var(--color-border);
+  background: var(--color-bg-button-disabled);
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+@media (max-width: 640px) {
+  .primaryOnWide {
+    border-color: var(--color-border-button);
+    background: var(--color-bg-button-gray);
+    color: var(--color-text);
+  }
 }
