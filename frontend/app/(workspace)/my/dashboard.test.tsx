@@ -37,7 +37,10 @@ function work(n: number, overrides: Record<string, unknown> = {}) {
     created_at: "2026-10-01T00:00:00+00:00",
     published_episode_count: 0,
     draft_episode_count: 0,
+    published_character_count: 0,
+    total_character_count: 0,
     updated_at: "2026-10-09T03:00:00+00:00",
+    episodes: [],
     ...overrides,
   };
 }

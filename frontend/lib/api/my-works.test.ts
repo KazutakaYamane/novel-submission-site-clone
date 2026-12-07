@@ -65,7 +65,10 @@ describe("listMyWorks", () => {
       ...workResource,
       published_episode_count: 0,
       draft_episode_count: 2,
+      published_character_count: 0,
+      total_character_count: 40,
       updated_at: "2026-10-21T05:00:00+00:00",
+      episodes: [],
     };
     fetchMock.mockResolvedValue(
       Response.json({
@@ -88,18 +91,24 @@ describe("listMyWorks", () => {
       {
         id: WORK_ID,
         title: "星を継ぐ者たち",
+        status: "ongoing",
         published: false,
         publishedEpisodeCount: 0,
         draftEpisodeCount: 2,
+        createdAt: "2026-10-01T00:00:00+00:00",
         updatedAt: "2026-10-21T05:00:00+00:00",
+        episodes: [],
       },
       {
         id: "w2",
         title: "第二作",
+        status: "ongoing",
         published: true,
         publishedEpisodeCount: 3,
         draftEpisodeCount: 0,
+        createdAt: "2026-10-01T00:00:00+00:00",
         updatedAt: "2026-10-09T03:00:00+00:00",
+        episodes: [],
       },
     ]);
     const [url, init] = fetchMock.mock.calls[0];
@@ -115,7 +124,18 @@ describe("listMyWorks", () => {
 
 describe("getMyWork", () => {
   it("/api/my/works/{id} を呼び、編集画面が使う項目を返す", async () => {
-    fetchMock.mockResolvedValue(Response.json({ data: workResource }));
+    fetchMock.mockResolvedValue(
+      Response.json({
+        data: {
+          ...workResource,
+          published_episode_count: 0,
+          draft_episode_count: 1,
+          published_character_count: 0,
+          total_character_count: 26,
+          updated_at: "2026-10-21T05:00:00+00:00",
+        },
+      }),
+    );
 
     await expect(getMyWork(WORK_ID)).resolves.toEqual({
       id: WORK_ID,
@@ -126,6 +146,12 @@ describe("getMyWork", () => {
       status: "ongoing",
       ratingFlags: ["violence"],
       tags: ["宇宙", "群像劇"],
+      publishedEpisodeCount: 0,
+      draftEpisodeCount: 1,
+      publishedCharacterCount: 0,
+      totalCharacterCount: 26,
+      updatedAt: "2026-10-21T05:00:00+00:00",
+      publishedAt: null,
     });
     expect(fetchMock.mock.calls[0][0]).toBe(`http://nginx:8080/api/my/works/${WORK_ID}`);
   });
@@ -213,5 +239,66 @@ describe("updateWork", () => {
   it.each([403, 404])("%i なら not_found を返す", async (status) => {
     fetchMock.mockResolvedValue(Response.json({ message: "x" }, { status }));
     await expect(updateWork(WORK_ID, input)).resolves.toEqual({ ok: false, reason: "not_found" });
+  });
+});
+
+describe("listMyWorks の絞り込み・並べ替え・開いた行の項目", () => {
+  it("連載の状態・作成日時と、開いた行に出す話の題名・状態・更新日時を返す", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({
+        data: [
+          {
+            ...workResource,
+            status: "completed",
+            published_episode_count: 1,
+            draft_episode_count: 1,
+            published_character_count: 120,
+            total_character_count: 300,
+            updated_at: "2026-10-21T05:00:00+00:00",
+            episodes: [
+              { id: "e1", title: "第1話", status: "published", updated_at: "2026-10-20T05:00:00+00:00" },
+              { id: "e2", title: "第2話", status: "draft", updated_at: "2026-10-21T05:00:00+00:00" },
+            ],
+          },
+        ],
+      }),
+    );
+
+    const [work] = await listMyWorks();
+    expect(work).toMatchObject({
+      status: "completed",
+      createdAt: "2026-10-01T00:00:00+00:00",
+      episodes: [
+        { id: "e1", title: "第1話", status: "published", updatedAt: "2026-10-20T05:00:00+00:00" },
+        { id: "e2", title: "第2話", status: "draft", updatedAt: "2026-10-21T05:00:00+00:00" },
+      ],
+    });
+  });
+});
+
+describe("getMyWork の小説情報", () => {
+  it("話の数・公開した話の文字数・下書きを含む文字数・最終更新日時・公開日時を返す", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({
+        data: {
+          ...workResource,
+          published_at: "2026-10-09T03:00:00+00:00",
+          published_episode_count: 1,
+          draft_episode_count: 2,
+          published_character_count: 120,
+          total_character_count: 300,
+          updated_at: "2026-10-21T05:00:00+00:00",
+        },
+      }),
+    );
+
+    await expect(getMyWork(WORK_ID)).resolves.toMatchObject({
+      publishedEpisodeCount: 1,
+      draftEpisodeCount: 2,
+      publishedCharacterCount: 120,
+      totalCharacterCount: 300,
+      updatedAt: "2026-10-21T05:00:00+00:00",
+      publishedAt: "2026-10-09T03:00:00+00:00",
+    });
   });
 });

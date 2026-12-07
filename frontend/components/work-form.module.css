@@ -1,4 +1,258 @@
-.footer {
-  padding: var(--space-1s) 12px;
+/* 本家の作品の設定(PC): 中身の幅いっぱい。左の列 135 に見出し、間 30 の右に項目(上 108 から) */
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 29px;
+  margin-top: 15px;
+  padding-bottom: 17px;
+  border-bottom: 2px solid var(--color-border);
+}
+
+.statusGroup {
+  display: flex;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* 本家: 68×60 の切り替え。選んでいるものは塗りで白の太字、ほかは #F7F6F5 に #666 */
+.statusOption {
+  position: relative;
+  display: block;
+  width: 68px;
+  height: 60px;
+}
+
+.statusLabel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  border: 1px solid var(--color-bg-toggle);
+  background: var(--color-bg-footer);
+  color: var(--color-text-weak);
+  font-size: var(--font-size-14);
+  line-height: 1;
+}
+
+.statusOption:first-of-type .statusLabel {
+  border-radius: var(--radius-button) 0 0 var(--radius-button);
+}
+
+.statusOption:last-of-type .statusLabel {
+  border-left: 0;
+  border-radius: 0 var(--radius-button) var(--radius-button) 0;
+}
+
+.choiceInput:checked + .statusLabel {
+  border-color: var(--color-primary-dark);
+  background: var(--color-primary);
+  color: var(--color-white);
+  font-weight: 700;
+}
+
+/* 本家: 入力欄の上に重ねた透明な input。押した場所がそのまま input に当たる */
+.choiceInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choiceInput:focus-visible + span {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.titleField {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 本家: 高さ 60、30px、枠なし */
+.titleInput {
+  display: block;
+  width: 100%;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-button);
+  font-size: var(--font-size-30);
+}
+
+.section,
+.sectionBordered {
+  display: grid;
+  grid-template-columns: 135px minmax(0, 1fr);
+  gap: 30px;
+  padding: 30px 0;
+}
+
+.sectionBordered {
   border-top: 1px solid var(--color-border);
+}
+
+/* 本家: h3 16.8px の太字、行 30.24 */
+.sectionHeading {
+  font-size: var(--font-size-16_8);
+  font-weight: 700;
+  line-height: var(--line-height-base);
+}
+
+.sectionBody {
+  min-width: 0;
+}
+
+.choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* 本家: 説明は 14px #444、行 21 */
+.description {
+  margin-bottom: 7px;
+  color: var(--color-text-description);
+  font-size: var(--font-size-14);
+  line-height: var(--line-height-list);
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 8px;
+}
+
+/* 本家: 高さ 33、#EAE9E8 に 14px、左右 10.5。選んでいるものは #666 に白の太字 */
+.choice {
+  position: relative;
+  display: block;
+}
+
+.choiceLabel {
+  display: flex;
+  align-items: center;
+  height: 33px;
+  padding: 0 10.5px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-button);
+  background: var(--color-bg-toggle);
+  font-size: var(--font-size-14);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.choiceInput:checked + .choiceLabel {
+  border-color: var(--color-text-weak);
+  background: var(--color-text-weak);
+  color: var(--color-white);
+  font-weight: 700;
+}
+
+/* 本家: 項目は上線 1px #DDD、上 14・下 21 の余白。h4 14px の太字 */
+.item {
+  display: grid;
+  grid-template-columns: 135px minmax(0, 1fr);
+  gap: 30px;
+  padding: 14px 0 21px;
+}
+
+.item + .item {
+  border-top: 1px solid var(--color-border);
+}
+
+.item:first-child {
+  padding-top: 0;
+}
+
+.itemHeading {
+  font-size: var(--font-size-14);
+  font-weight: 700;
+  line-height: var(--line-height-base);
+}
+
+.itemBody {
+  min-width: 0;
+}
+
+/* 本家: 枠 2px #CCC、角丸 3px、上下 7・左右 10、16px */
+.input,
+.textarea {
+  display: block;
+  width: 100%;
+  padding: 7px var(--space-1s);
+  border: 2px solid var(--color-border-checkbox);
+  border-radius: var(--radius-button);
+  background: var(--color-bg);
+  font-size: var(--font-size-16);
+}
+
+.input {
+  height: 36px;
+}
+
+.textarea {
+  height: 160px;
+  resize: vertical;
+}
+
+/* 本家: 入力欄の下右に 14px #999、上下 5 の余白 */
+.counter {
+  padding: 5px 0;
+  color: var(--color-text-weakest);
+  font-size: var(--font-size-14);
+  line-height: var(--line-height-list);
+  text-align: right;
+}
+
+.over {
+  color: var(--color-count-over);
+}
+
+/* 本家: 画面の下に固定した帯に「変更を保存」と「キャンセル」 */
+.footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+
+.blocker {
+  color: var(--color-text-weak);
+  font-size: var(--font-size-12);
+  font-weight: 400;
+}
+
+.cancel {
+  padding: 12px var(--space-1s);
+  font-size: var(--font-size-12);
+  line-height: 1;
+}
+
+@media (max-width: 640px) {
+  .titleRow {
+    flex-direction: column;
+    gap: var(--space-m);
+  }
+
+  .titleInput {
+    font-size: var(--font-size-22);
+  }
+
+  .section,
+  .sectionBordered,
+  .item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2s);
+  }
 }

@@ -1,12 +1,10 @@
-/* 本家の作品の管理と同じ、幅 768px の中央寄せ */
+/* 本家の新しい作品: 作品の設定と同じく、サイドバーの右から左右 34 の余白。スマホは左右 16 */
 .main {
-  max-width: var(--width-workspace-narrow);
-  margin: 0 auto;
-  padding-bottom: var(--space-7l);
+  padding: 0 34px;
 }
 
 @media (max-width: 640px) {
   .main {
-    padding: 0 12px var(--space-7l);
+    padding: 17px 16px 0;
   }
 }

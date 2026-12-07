@@ -1,61 +1,89 @@
-/* 本家の作品の一覧: 幅 800px の中央寄せ */
+/* 本家の作品の一覧: サイドバーの右から左右 34 の余白で、幅は画面に合わせて伸びる */
 .main {
-  max-width: var(--width-workspace);
-  margin: 0 auto;
+  padding: 0 34px var(--space-7l);
 }
 
-/* 本家: 上の帯から一覧の上線まで 49px。灰色のボタンは右端から 10px */
+/* 本家: 見出し「小説」は上 51・24px の太字、横 8 に作品数 18px #666 */
+.headingRow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2s);
+  height: 29px;
+  margin-top: 1px;
+}
+
+.heading {
+  font-size: var(--font-size-24);
+  font-weight: 700;
+  line-height: 29px;
+}
+
+.count {
+  color: var(--color-text-weak);
+  font-size: var(--font-size-18);
+  line-height: var(--line-height-tight);
+}
+
+/* 本家: 上 100 から高さ 40(下に 10 の余白)。左に絞り込みと並び順、右端に「新しい小説を作成」 */
 .toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2s);
-  height: 49px;
-  padding: 0 var(--space-1s);
+  margin-top: 20px;
+  padding-bottom: var(--space-1s);
 }
 
-.heading {
-  overflow: hidden;
-  font-size: var(--font-size-13);
-  font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+/* 本家: 絞り込みと並び順は上 102(ボタンより 2 下) */
+.menus {
+  display: flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 14px;
+  margin-top: 2px;
 }
 
 .list {
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--color-border-list);
   list-style: none;
 }
 
-/* 本家: 高さ 60px、左 14px に札、札の右に作品名 約 14px の太字 */
-.row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  height: 60px;
-  padding: 0 14px;
-  border-bottom: 1px solid var(--color-border);
+.empty {
+  padding: var(--space-m) 0;
+  border-top: 1px solid var(--color-border-list);
+  color: var(--color-text-weak);
 }
 
-.title {
-  overflow: hidden;
-  font-size: var(--font-size-14);
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 本家のスマホ: 行は高さ 70px、札は左 12px、ボタンは右端から 6px */
+/* 本家のスマホ: 見出しは出さない。帯は上の 2 段の下 1px から高さ 51(下線 1px #DDD)、左右 10 の余白 */
 @media (max-width: 640px) {
-  .toolbar {
-    height: 51px;
-    padding: 0 6px 0 var(--space-2s);
+  .main {
+    padding: 0 0 var(--space-7l);
   }
 
-  .row {
-    height: 70px;
-    padding: 0 12px;
+  .headingRow {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .toolbar {
+    margin-top: 1px;
+    padding: var(--space-1s);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  /* 本家のスマホ: 上 94(ボタンより 4 下) */
+  .menus {
+    gap: 12px;
+    margin-top: 4px;
+  }
+
+  .list {
+    border-top: 0;
   }
 }

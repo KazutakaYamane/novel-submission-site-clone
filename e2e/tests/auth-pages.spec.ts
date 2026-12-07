@@ -79,11 +79,13 @@ test("ワークスペースの入力欄の下のエラーは、本家のエラ�
   await startDemoAuthor(page);
   await page.goto("/my/works/new");
   await waitForForm(page, "作品を作る");
-  await page.getByLabel("あらすじ").fill("あらすじの本文");
-  await page.getByLabel("ジャンル").selectOption("sf");
+  await page.getByLabel("タイトル").fill("エラーを確かめる作品");
+  await page.getByLabel("紹介文").fill("あらすじの本文");
+  await page.getByRole("radio", { name: "SF" }).check();
+  await page.getByLabel("キャッチコピー").fill("あ".repeat(36));
   await page.getByRole("button", { name: "作品を作る" }).click();
 
   const alert = page.getByRole("main").getByRole("alert");
-  await expect(alert).toHaveText("タイトルを入力してください");
+  await expect(alert).toHaveText("キャッチコピーは35文字以内で入力してください");
   await expect(alert).toHaveCSS("color", ERROR);
 });

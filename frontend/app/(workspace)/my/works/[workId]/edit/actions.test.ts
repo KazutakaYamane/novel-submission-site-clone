@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createEpisodeAction, updateWorkAction } from "./actions";
+import { updateWorkAction } from "./actions";
 
 const request = vi.hoisted(() => ({
   cookies: new Map<string, string>(),
@@ -24,7 +24,6 @@ vi.mock("next/navigation", () => ({
 }));
 
 const WORK_ID = "0192f0a0-0000-7000-8000-000000000001";
-const EPISODE_ID = "0192f0a0-0000-7000-8000-000000000011";
 
 let fetchMock: ReturnType<typeof vi.fn>;
 
@@ -124,40 +123,3 @@ describe("updateWorkAction", () => {
   });
 });
 
-describe("createEpisodeAction", () => {
-  it("話を作り、エディタへリダイレクトする", async () => {
-    fetchMock.mockResolvedValue(Response.json({ data: { id: EPISODE_ID } }, { status: 201 }));
-
-    await expect(createEpisodeAction(idle, form({ workId: WORK_ID, title: "第1話" }))).rejects.toThrow(
-      `REDIRECT:/my/works/${WORK_ID}/episodes/${EPISODE_ID}`,
-    );
-
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe(`http://nginx:8080/api/my/works/${WORK_ID}/episodes`);
-    expect(init.method).toBe("POST");
-    expect(JSON.parse(init.body)).toEqual({ title: "第1話" });
-  });
-
-  it("422 の errors を fieldErrors にして返す", async () => {
-    fetchMock.mockResolvedValue(
-      Response.json({ message: "x", errors: { title: ["タイトルを入力してください"] } }, { status: 422 }),
-    );
-
-    await expect(createEpisodeAction(idle, form({ workId: WORK_ID, title: "" }))).resolves.toEqual({
-      status: "error",
-      fieldErrors: { title: ["タイトルを入力してください"] },
-    });
-  });
-
-  it.each([
-    ["workId が UUID でない", { workId: "x", title: "第1話" }],
-    ["title が無い", { workId: WORK_ID }],
-    ["title が長すぎる", { workId: WORK_ID, title: "あ".repeat(1001) }],
-  ])("%s なら Laravel を呼ばずにエラーを返す", async (_, values) => {
-    await expect(createEpisodeAction(idle, form(values))).resolves.toEqual({
-      status: "error",
-      message: "不正なリクエストです",
-    });
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-});

@@ -20,17 +20,17 @@ export async function startDemoAuthor(page: Page): Promise<string> {
   return (await name.textContent()) ?? "";
 }
 
-// 作品を作り、編集画面の URL を返す
+// 作品を作り、作品の管理の URL を返す
 export async function createWork(page: Page, title: string): Promise<string> {
-  await page.getByRole("link", { name: "新しい作品を書く" }).click();
+  await page.getByRole("link", { name: "新しい小説を作成" }).click();
   await expect(page).toHaveURL("/my/works/new");
   await waitForForm(page, "作品を作る");
   await page.getByLabel("タイトル").fill(title);
   await page.getByLabel("キャッチコピー").fill("最後の星が消える夜に");
-  await page.getByLabel("あらすじ").fill("あらすじの本文");
-  await page.getByLabel("ジャンル").selectOption("sf");
+  await page.getByLabel("紹介文").fill("あらすじの本文");
+  await page.getByRole("radio", { name: "SF" }).check();
   await page.getByLabel("タグ").fill("宇宙、群像劇");
-  await page.getByLabel("暴力描写有り").check();
+  await page.getByRole("checkbox", { name: "暴力描写有り" }).check();
   await page.getByRole("button", { name: "作品を作る" }).click();
   await expect(page).toHaveURL(/\/my\/works\/[0-9a-f-]{36}$/);
   return new URL(page.url()).pathname;
@@ -38,19 +38,26 @@ export async function createWork(page: Page, title: string): Promise<string> {
 
 export const notFoundHeading = (page: Page) => page.getByRole("heading", { name: "ページが見つかりません" });
 
-// 話を追加して本文を書き、公開する。公開ページのパスを返す
-export async function publishNewEpisode(page: Page, editPath: string, title: string, body: string): Promise<string> {
-  await page.goto(editPath);
-  await waitForForm(page, "話を追加");
-  await page.getByLabel("話のタイトル").fill(title);
-  await page.getByRole("button", { name: "話を追加" }).click();
+// 新しい話の画面で題名だけを入れて保存し、話の編集の URL を返す
+export async function createDraftEpisode(page: Page, editPath: string, title: string): Promise<string> {
+  await page.goto(`${editPath}/episodes/new`);
+  await waitForForm(page, "保存");
+  await page.getByLabel("タイトル", { exact: true }).fill(title);
+  await page.getByRole("button", { name: "保存" }).click();
   await expect(page).toHaveURL(new RegExp(`${editPath}/episodes/[0-9a-f-]{36}$`));
-  const path = new URL(page.url()).pathname;
-  await waitForForm(page, "下書き保存");
+  return new URL(page.url()).pathname;
+}
+
+// 新しい話の画面で題名と本文を書き、公開する。公開ページのパスを返す
+export async function publishNewEpisode(page: Page, editPath: string, title: string, body: string): Promise<string> {
+  await page.goto(`${editPath}/episodes/new`);
+  await waitForForm(page, "公開");
+  await page.getByLabel("タイトル", { exact: true }).fill(title);
   await page.getByLabel("本文").fill(body);
-  await page.getByRole("button", { name: "公開" }).click();
+  await page.getByRole("button", { name: "公開", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`${editPath}/episodes/[0-9a-f-]{36}$`));
   await expect(page.getByTestId("episode-status")).toHaveText("公開中");
-  return path.replace("/my/works/", "/works/");
+  return new URL(page.url()).pathname.replace("/my/works/", "/works/");
 }
 
 // 破棄は worker 経由の非同期なので、反映されるまで開き直す

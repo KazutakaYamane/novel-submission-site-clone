@@ -1,5 +1,14 @@
+/* 本家: 上の帯の下 1px(上 51)から、24px・行 28.8px。親は #666、最後は太字。項目の間は 25px で、間に区切り */
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-m);
+  margin-top: 1px;
+}
+
 .breadcrumb {
-  padding: var(--space-m) 0;
+  min-width: 0;
 }
 
 .list {
@@ -8,37 +17,46 @@
   min-width: 0;
   margin: 0;
   padding: 0;
+  font-size: var(--font-size-24);
+  line-height: 29px;
   list-style: none;
 }
 
-/* 本家: 親は 約 15px #666、作品名は 約 14px の太字 */
-.parent {
-  color: var(--color-text-weak);
-  font-size: var(--font-size-15);
-  white-space: nowrap;
-}
-
-.current {
+.item {
   display: flex;
   align-items: center;
   min-width: 0;
 }
 
-.current::before {
+.item + .item::before {
   content: "";
   flex-shrink: 0;
-  width: 7px;
-  height: 7px;
-  margin: 0 var(--space-2s) 0 var(--space-3s);
+  width: 8px;
+  height: 8px;
+  margin: 0 11px 0 6px;
   border-top: 1px solid var(--color-text-weakest);
   border-right: 1px solid var(--color-text-weakest);
   transform: rotate(45deg);
 }
 
+.parent {
+  overflow: hidden;
+  color: var(--color-text-weak);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .heading {
   overflow: hidden;
-  font-size: var(--font-size-14);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 本家のスマホ: 15px、行 19.5px */
+@media (max-width: 640px) {
+  .list {
+    font-size: var(--font-size-15);
+    line-height: var(--line-height-heading);
+  }
 }

@@ -8,6 +8,10 @@
   --color-text-weak: #666;
   --color-text-weaker: #888;
   --color-text-weakest: #999;
+  /* 本家の作品の設定の項目の説明 */
+  --color-text-description: #444;
+  /* 本家のワークスペースの押せないボタンの文字 */
+  --color-text-disabled: #aaa;
   --color-primary: #4baae0;
   --color-primary-dark: #0990cc;
   --color-link: #0081c2;
@@ -23,6 +27,14 @@
   --color-bg-beige: #f2f1f0;
   --color-bg-sky: #e9f5fb;
   --color-bg-button-gray: #ddd;
+  /* 本家のワークスペースの押せないボタンと、話の編集の押せない「保存」の背景 */
+  --color-bg-button-disabled: #eee;
+  /* 本家の作品の設定の選んでいない切り替えのボタン */
+  --color-bg-toggle: #eae9e8;
+  /* 本家の作品の一覧の開いた行 */
+  --color-bg-row-open: #fafaf9;
+  --color-border-list: #d9d9d9;
+  --color-border-menu: rgb(0 0 0 / 30%);
   --color-badge-unpublished: #ead5b5;
   --color-badge-draft: #eee;
   --color-chapter: #915cbf;
@@ -31,6 +43,8 @@
   --color-logo: #2792ca;
   --color-black: #000;
   --color-error: #c11b33;
+  /* 本家のキャッチコピーの残りの字数が上限を超えたとき */
+  --color-count-over: #f23e48;
   --shadow-header: 0 1px 0 0 rgb(0 0 0 / 5%);
   --shadow-sticky-bottom: 0 -1px 0 0 rgb(0 0 0 / 10%);
   --shadow-box: 0 1px 0 0 #f2f2f2;
@@ -57,6 +71,7 @@
   --font-size-15: 15px;
   --font-size-16: 16px;
   --font-size-16_25: 16.25px;
+  --font-size-16_8: 16.8px;
   --font-size-17_5: 17.5px;
   --font-size-18: 18px;
   --font-size-20: 20px;
@@ -66,6 +81,8 @@
   --font-size-24: 24px;
   --font-size-24_5: 24.5px;
   --font-size-28: 28px;
+  /* 本家の作品の設定のタイトルの欄 */
+  --font-size-30: 30px;
   --font-size-35: 35px;
   --font-size-42: 42px;
   --line-height-base: 1.8;
@@ -89,6 +106,8 @@
   --radius-pill: 9999px;
   /* ワークスペースのボタン・入力欄は公開ページの 3px より小さい */
   --radius-workspace: 2px;
+  /* 本家の作品の管理の箱 */
+  --radius-box: 4px;
 
   --width-page: 1185px;
   --width-page-padding: 30px;

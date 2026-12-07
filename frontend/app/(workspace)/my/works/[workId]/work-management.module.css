@@ -1,0 +1,224 @@
+/* 本家: 歯車は 40×25、20px #0081C2 */
+.gear {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 25px;
+  margin-top: 2px;
+  color: var(--color-link);
+}
+
+.gearIcon {
+  width: 20px;
+  height: 20px;
+}
+
+/* 本家は「読者からの反応」「小説情報」「小説設定」の 3 つが並ぶ。「読者からの反応」を出さないので、
+ * 「小説情報」(枠の内側 198)を左に置き、「小説設定」を残りの幅いっぱいにする。上 101 から、間は 20 */
+.boxes {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  margin-top: 21px;
+}
+
+.infoBox {
+  flex-shrink: 0;
+  width: 200px;
+}
+
+.settingsBox {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 本家: 行は上下 10・左右 12 の余白、下線 1px #DDD。ラベルは 11.5px #666 */
+.infoRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 11px;
+  padding: var(--space-1s) 12px;
+  border-bottom: 1px solid var(--color-border);
+  line-height: 20px;
+}
+
+.infoLabel {
+  color: var(--color-text-weak);
+  font-size: var(--font-size-11_5);
+  line-height: 1;
+}
+
+.characterTotal {
+  margin-right: 7px;
+  font-size: var(--font-size-22);
+  line-height: 25px;
+}
+
+.infoRow > .infoLabel {
+  width: 100%;
+  margin-top: 3px;
+}
+
+.infoDates {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 13px 12px;
+}
+
+.infoDate {
+  margin-bottom: 9px;
+  font-size: var(--font-size-13);
+  line-height: 15px;
+}
+
+.infoDate:last-child {
+  margin-bottom: 0;
+}
+
+.undecided {
+  color: var(--color-text-weakest);
+  font-size: var(--font-size-11_5);
+}
+
+/* 本家: 見出しの右に 12px #0081C2 の「編集」 */
+.editLink {
+  flex-shrink: 0;
+  margin: 0 12px;
+  color: var(--color-link);
+  font-size: var(--font-size-12);
+}
+
+.settings {
+  margin: 0;
+}
+
+/* 本家: ラベルは幅 104 の右寄せ 11.5px #666、値は 12px。空の項目の「追加」は #0990CC */
+.settingRow {
+  display: flex;
+  gap: 11px;
+  padding: var(--space-1s) 12px;
+  border-bottom: 1px solid var(--color-border);
+  line-height: 18px;
+}
+
+.settingRow:last-child {
+  border-bottom: 0;
+}
+
+.settingLabel {
+  flex-shrink: 0;
+  width: 104px;
+  color: var(--color-text-weak);
+  font-size: var(--font-size-11_5);
+  text-align: right;
+}
+
+.settingValue {
+  min-width: 0;
+  font-size: var(--font-size-12);
+  overflow-wrap: anywhere;
+}
+
+.multiline {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: pre-wrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.add {
+  color: var(--color-primary-dark);
+}
+
+/* 本家: 箱の下から 35、「章とエピソード」は h2 20px の太字、右に高さ 30 の塗りのボタン */
+.episodes {
+  margin-top: 35px;
+}
+
+.episodesHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2s);
+  padding-bottom: var(--space-1s);
+}
+
+.episodesHeading {
+  font-size: var(--font-size-20);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 本家: 高さ 50 と下線 1px #DDD。札・題名 14px・「編集」11.5px #0990CC(左右 15)、右に文字数と「(日時) 最終更新」11.5px #666 */
+.row {
+  display: flex;
+  align-items: center;
+  height: 51px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.title {
+  min-width: 0;
+  margin-left: 15px;
+  overflow: hidden;
+  font-size: var(--font-size-14);
+  line-height: 50px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.edit {
+  flex-shrink: 0;
+  padding: 0 15px;
+  color: var(--color-primary-dark);
+  font-size: var(--font-size-11_5);
+  line-height: 50px;
+}
+
+.characterCount,
+.updated {
+  flex-shrink: 0;
+  color: var(--color-text-weak);
+  font-size: var(--font-size-11_5);
+}
+
+.characterCount {
+  margin-left: auto;
+  padding-right: 20px;
+}
+
+.updated {
+  padding-left: var(--space-1s);
+}
+
+/* 本家のスマホ: 箱は横に並んで横スクロール、見出しは 15px */
+@media (max-width: 640px) {
+  .boxes {
+    margin: var(--space-m) -16px 0;
+    padding: 0 16px;
+    overflow-x: auto;
+  }
+
+  .settingsBox {
+    flex: 0 0 300px;
+  }
+
+  .episodesHeading {
+    font-size: var(--font-size-15);
+  }
+
+  .updated {
+    display: none;
+  }
+}
