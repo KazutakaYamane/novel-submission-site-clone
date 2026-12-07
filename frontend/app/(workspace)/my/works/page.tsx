@@ -6,7 +6,7 @@ import { MyWorks } from "./my-works";
 export default function MyWorksPage() {
   return (
     <>
-      <WorkspaceHeader current="page" />
+      <WorkspaceHeader current={{ item: "works", isItemPage: true }} pageName="小説" />
       <Suspense fallback={<p>読み込み中…</p>}>
         <MyWorks />
       </Suspense>

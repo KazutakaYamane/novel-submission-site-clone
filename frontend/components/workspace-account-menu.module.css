@@ -1,0 +1,63 @@
+.menuButton {
+  display: none;
+}
+
+/* スマホで開いたまま PC の幅に広げても出さない。スマホでは開いているときだけ下の @media で表示する */
+.menu {
+  display: none;
+}
+
+/* スマホ: ボタンは workspace-header.module.css の header のグリッドの 1 段目の右に入る */
+@media (max-width: 640px) {
+  /* 本家: 68×34 で右端に付き、名前は 11.5px */
+  .menuButton {
+    display: flex;
+    grid-row: 1;
+    grid-column: 2;
+    align-items: center;
+    height: 34px;
+    padding: 0 17px 0 var(--space-2s);
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    font-size: var(--font-size-11_5);
+    cursor: pointer;
+  }
+
+  .menuButtonName {
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 本家のメニューは幅 250 で右から出る。項目は 13px・高さ 39 */
+  .menu {
+    position: fixed;
+    inset: 34px 0 auto auto;
+    width: 250px;
+    margin: 0;
+    padding: var(--space-2s) 12px;
+    border: 1px solid var(--color-border);
+    background: var(--color-bg);
+  }
+
+  .menu:popover-open {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .menuItem {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 39px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    font-size: var(--font-size-13);
+    text-align: left;
+    cursor: pointer;
+  }
+}
