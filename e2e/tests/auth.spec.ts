@@ -5,7 +5,7 @@ test("/login に会員登録とログインを無効にした理由とデモの�
   await page.goto("/login");
   const main = page.getByRole("main");
   await expect(main.getByRole("heading", { level: 1, name: "ログイン" })).toBeVisible();
-  await expect(main).toContainText("個人情報を保持しないため、会員登録とログインは無効にしています。");
+  await expect(main).toContainText("個人情報を預からないため、会員登録とログインは無効にしています。");
   await expect(main.getByRole("button", { name: "デモ作者として始める" })).toBeVisible();
   await expect(main.getByRole("button", { name: "デモ読者として始める" })).toBeVisible();
   await expect(main.getByRole("textbox")).toHaveCount(0);

@@ -44,7 +44,7 @@ test.describe("PC の幅(1280px)", () => {
     await page.goto("/login");
     await expectHeading(page, "ログイン");
     await expect(
-      page.getByRole("main").getByText("個人情報を保持しないため、会員登録とログインは無効にしています。"),
+      page.getByRole("main").getByText("個人情報を預からないため、会員登録とログインは無効にしています。"),
     ).toHaveCSS("font-size", "14px");
     const author = await expectDemoButtons(page, 328);
     // (1280 - 328) / 2
@@ -56,7 +56,7 @@ test.describe("PC の幅(1280px)", () => {
     await page.goto("/my/works");
     await expect(page).toHaveURL("/session-expired");
     await expectHeading(page, "ログインの有効期限が切れました");
-    await expect(page.getByRole("main").getByText("データは毎日 4:00 にリセットされます")).toHaveCSS("font-size", "14px");
+    await expect(page.getByRole("main").getByText("データは毎日4:00にリセットされるため")).toHaveCSS("font-size", "14px");
     await expectDemoButtons(page, 328);
   });
 });

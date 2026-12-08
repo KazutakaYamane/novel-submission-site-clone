@@ -13,7 +13,10 @@ export default function LoginPage() {
         <Suspense fallback={null}>
           <RedirectIfLoggedIn />
         </Suspense>
-        <AuthPanel title="ログイン" description="個人情報を保持しないため、会員登録とログインは無効にしています。">
+        <AuthPanel
+          title="ログイン"
+          description="個人情報を預からないため、会員登録とログインは無効にしています。下のボタンからデモアカウントでお試しください。"
+        >
           <DemoStartForm variant="auth" />
         </AuthPanel>
       </main>

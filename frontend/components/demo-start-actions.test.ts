@@ -106,7 +106,7 @@ describe("startDemoAction", () => {
 
     await expect(startDemoAction(idle, form({ role: "author" }))).resolves.toEqual({
       status: "error",
-      message: "1 時間に始められるデモの回数の上限に達しました。しばらく待ってから試してください",
+      message: "デモの開始回数が上限に達しました。しばらく時間をおいてからもう一度お試しください",
     });
     expect(request.cookies.has("auth_token")).toBe(false);
   });
@@ -116,7 +116,7 @@ describe("startDemoAction", () => {
 
     await expect(startDemoAction(idle, form({ role: "reader" }))).resolves.toEqual({
       status: "error",
-      message: "デモを始められませんでした。時間をおいて試してください",
+      message: "デモを開始できませんでした。時間をおいてからもう一度お試しください",
     });
     expect(request.cookies.has("auth_token")).toBe(false);
   });

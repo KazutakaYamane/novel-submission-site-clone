@@ -16,7 +16,7 @@ test("トップにサイトの説明、デモのボタン、リセットの時�
   await expect(hero).toContainText("登録せずに");
   await expect(hero.getByRole("button", { name: "デモ作者として始める" })).toBeVisible();
   await expect(hero.getByRole("button", { name: "デモ読者として始める" })).toBeVisible();
-  await expect(hero).toContainText("データは毎日 4:00 にリセットされます");
+  await expect(hero).toContainText("データは毎日4:00にリセットされます");
 });
 
 test("ログイン中は、トップの帯にデモのボタンを出さない", async ({ page }) => {
@@ -26,7 +26,7 @@ test("ログイン中は、トップの帯にデモのボタンを出さない",
   await main.getByRole("button", { name: "デモ読者として始める" }).click();
   await expect(page).toHaveURL("/");
   const hero = page.getByRole("main").getByRole("region", { name: "novel-site-clone" });
-  await expect(hero).toContainText("データは毎日 4:00 にリセットされます");
+  await expect(hero).toContainText("データは毎日4:00にリセットされます");
   await expect(newWorks(page).getByRole("listitem").first()).toBeVisible();
   await expect(hero.getByRole("button", { name: /デモ/ })).toHaveCount(0);
 });

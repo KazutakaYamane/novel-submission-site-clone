@@ -111,7 +111,7 @@ describe("saveEpisodeAction", () => {
     fetchMock.mockResolvedValue(Response.json({ message: "x" }, { status }));
     await expect(saveEpisodeAction(idle, form(fields))).resolves.toEqual({
       status: "error",
-      message: "作品または話が見つかりません",
+      message: "作品またはエピソードが見つかりません",
     });
   });
 
@@ -232,7 +232,7 @@ describe("createEpisodeAction", () => {
     fetchMock.mockResolvedValue(Response.json({ message: "x" }, { status }));
     await expect(createEpisodeAction(idle, form(newFields))).resolves.toEqual({
       status: "error",
-      message: "作品または話が見つかりません",
+      message: "作品またはエピソードが見つかりません",
     });
   });
 

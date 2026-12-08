@@ -10,16 +10,16 @@ export function TopHero() {
       <h1 id="top-hero-title" className={styles.title}>
         {SITE_NAME}
       </h1>
-      <p className={styles.description}>登録せずにデモのユーザーで、小説を書いて公開するところから読むところまで試せます。</p>
+      <p className={styles.description}>登録せずにデモアカウントで、小説の執筆・公開から閲覧まで試せます。</p>
       <div className={styles.demo}>
-        <SectionErrorBoundary message="デモのボタンを表示できませんでした">
+        <SectionErrorBoundary message="デモ開始ボタンを表示できませんでした">
           {/* ゲストにはボタンが出るので、出る前後で下の行がずれないよう、ボタンと同じ高さを空けておく */}
           <Suspense fallback={<div className={styles.demoPlaceholder} />}>
             <HeroDemo />
           </Suspense>
         </SectionErrorBoundary>
       </div>
-      <p className={styles.reset}>データは毎日 4:00 にリセットされます</p>
+      <p className={styles.reset}>データは毎日4:00にリセットされます</p>
     </section>
   );
 }

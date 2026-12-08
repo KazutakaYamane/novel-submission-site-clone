@@ -104,7 +104,7 @@ export function WorkForm(props: {
       <Section title="小説情報" bordered>
         <Item label="キャッチコピー" htmlFor="catchphrase">
           <p className={styles.description}>
-            読者の関心を惹くフレーズを入力できます。{CATCHPHRASE_MAX_LENGTH}文字まで。
+            読者の目を引くフレーズを入力できます（{CATCHPHRASE_MAX_LENGTH}文字まで）。
           </p>
           <input
             id="catchphrase"

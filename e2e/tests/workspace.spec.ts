@@ -499,7 +499,7 @@ test.describe("PC の幅(1280px)", () => {
     const item = page.getByRole("heading", { level: 4, name: "キャッチコピー" });
     await expect(item).toHaveCSS("font-size", "14px");
     await expect(item).toHaveCSS("font-weight", "700");
-    const description = page.getByText("読者の関心を惹くフレーズを入力できます。35文字まで。");
+    const description = page.getByText("読者の目を引くフレーズを入力できます（35文字まで）。");
     await expect(description).toHaveCSS("font-size", "14px");
     await expect(description).toHaveCSS("color", "rgb(68, 68, 68)");
     await expect(page.getByRole("link", { name: "キャンセル" })).toHaveAttribute("href", editPath);
@@ -665,7 +665,7 @@ test.describe("PC の幅(1280px)", () => {
     await page.getByLabel("タイトル").fill("本文の無い話");
     await page.getByRole("button", { name: "公開", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${editPath}/episodes/[0-9a-f-]{36}\\?publish=failed$`));
-    await expect(page.getByRole("main").getByRole("alert")).toHaveText("話を下書きで保存しましたが、公開できませんでした");
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText("下書きとして保存しましたが、公開できませんでした");
     await expect(page.getByTestId("episode-status")).toHaveText("下書き");
   });
 
