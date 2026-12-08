@@ -118,7 +118,7 @@ export function EpisodeEditor({
         </p>
         <FieldErrors state={unpublishState} name="status" />
         <FieldErrors state={state} name="status" />
-        {showPublishFailed && <FormMessage role="alert">話を下書きで保存しましたが、公開できませんでした</FormMessage>}
+        {showPublishFailed && <FormMessage role="alert">下書きとして保存しましたが、公開できませんでした</FormMessage>}
         {/* 実行中は前回の結果がまだ残っているので出さない */}
         {lastOperation && !busy && (
           <Message operation={lastOperation} state={lastOperation === "unpublish" ? unpublishState : state} />

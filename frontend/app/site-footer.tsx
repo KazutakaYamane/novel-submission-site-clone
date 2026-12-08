@@ -7,7 +7,7 @@ export function SiteFooter() {
       <div className={styles.inner}>
         <div className={styles.about}>
           <p>
-            このサイトは小説投稿サイト「カクヨム」の非公式のクローンで、カクヨム・株式会社KADOKAWA・株式会社はてなとは関係ありません。
+            このサイトは小説投稿サイト「カクヨム」の非公式クローンであり、カクヨム・株式会社KADOKAWA・株式会社はてなとは関係ありません。
           </p>
           <p>
             個人が学習とポートフォリオのために作ったものです。ソースコードは <a href={REPOSITORY_URL}>GitHub</a>{" "}

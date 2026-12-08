@@ -15,8 +15,8 @@ export default function Home() {
       <main className={styles.main}>
         <TopHero />
         <section className={styles.newWorks} aria-labelledby="new-works-title">
-          <SectionHeading id="new-works-title" title="新着の更新作品" description="最近エピソードが公開された作品" />
-          <SectionErrorBoundary message="新着の作品を表示できませんでした">
+          <SectionHeading id="new-works-title" title="新着の更新作品" description="最近エピソードが更新された作品" />
+          <SectionErrorBoundary message="新着作品を表示できませんでした">
             <Suspense fallback={<p className={styles.loading}>読み込み中…</p>}>
               <NewWorks />
             </Suspense>

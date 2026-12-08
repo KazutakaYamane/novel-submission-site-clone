@@ -140,7 +140,7 @@ test("body の文字は 14px・行間 1.8・#222", async ({ page }) => {
 test("フッターに非公式のクローンである旨と、リポジトリへのリンクがある", async ({ page }) => {
   await page.goto("/login");
   const footer = page.getByRole("contentinfo");
-  await expect(footer).toContainText("非公式のクローン");
+  await expect(footer).toContainText("非公式クローン");
   await expect(footer).toContainText("カクヨム・株式会社KADOKAWA・株式会社はてなとは関係ありません");
   await expect(footer).toContainText("個人が学習とポートフォリオのために作ったもの");
   await expect(footer.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", REPOSITORY_URL);

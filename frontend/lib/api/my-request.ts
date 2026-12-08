@@ -47,7 +47,7 @@ export async function writeMine<J, T>(
 export async function failedActionState(result: Extract<WriteResult<unknown>, { ok: false }>): Promise<ActionState> {
   if (result.reason === "invalid") return { status: "error", fieldErrors: result.fieldErrors };
   if (result.reason === "unauthenticated") return endSessionAndRedirect();
-  return { status: "error", message: "作品または話が見つかりません" };
+  return { status: "error", message: "作品またはエピソードが見つかりません" };
 }
 
 // 配列の要素のエラーは tags.0 のようなキーで返る。フォームの入力欄は配列ごとに 1 つなので、配列の項目にまとめる

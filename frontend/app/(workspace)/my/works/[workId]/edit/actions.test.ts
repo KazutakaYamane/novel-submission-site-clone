@@ -98,7 +98,7 @@ describe("updateWorkAction", () => {
     fetchMock.mockResolvedValue(Response.json({ message: "x" }, { status }));
     await expect(updateWorkAction(idle, form(workFields))).resolves.toEqual({
       status: "error",
-      message: "作品または話が見つかりません",
+      message: "作品またはエピソードが見つかりません",
     });
   });
 

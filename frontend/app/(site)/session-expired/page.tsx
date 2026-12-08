@@ -10,7 +10,7 @@ export default function SessionExpiredPage() {
       <main>
         <AuthPanel
           title="ログインの有効期限が切れました"
-          description="データは毎日 4:00 にリセットされます。デモのユーザーと作品もリセットで消えるので、もう一度デモを始めてください。"
+          description="データは毎日4:00にリセットされるため、デモ用アカウントと作成された作品も削除されます。もう一度デモを始めてください。"
         >
           <DemoStartForm variant="auth" />
         </AuthPanel>

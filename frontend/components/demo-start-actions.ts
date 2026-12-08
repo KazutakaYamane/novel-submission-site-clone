@@ -5,8 +5,8 @@ import { startDemoSession, type DemoRole } from "@/lib/api/demo";
 import { setToken } from "@/lib/auth";
 
 const MESSAGES = {
-  rate_limited: "1 時間に始められるデモの回数の上限に達しました。しばらく待ってから試してください",
-  failed: "デモを始められませんでした。時間をおいて試してください",
+  rate_limited: "デモの開始回数が上限に達しました。しばらく時間をおいてからもう一度お試しください",
+  failed: "デモを開始できませんでした。時間をおいてからもう一度お試しください",
 } as const;
 
 // 誰でも任意の引数で呼べる前提で、role の形だけ検証する

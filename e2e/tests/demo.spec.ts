@@ -61,7 +61,7 @@ test("無効なトークンの cookie で /my/works を開くと、/session-expi
 
   await expect(page).toHaveURL("/session-expired");
   const main = page.getByRole("main");
-  await expect(main).toContainText("データは毎日 4:00 にリセットされます");
+  await expect(main).toContainText("データは毎日4:00にリセットされるため");
   await expect(main.getByRole("button", { name: "デモ作者として始める" })).toBeVisible();
   await expect(main.getByRole("button", { name: "デモ読者として始める" })).toBeVisible();
   // ログインは無効なので、会員登録したユーザー向けの案内とログインへのリンクは出さない
